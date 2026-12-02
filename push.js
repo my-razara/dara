@@ -216,4 +216,13 @@
     return out;
   }
   if (window.Who && Who.on) Who.on(() => { try { localStorage.removeItem('push-reg'); } catch (e) {} });
+  // 🩺 tiap 6 jam (pas app dibuka) cek ke server: HP ini masih kedaftar ga? Kalau server bilang 0 HP (alamat notif basi & udah dibuang) → daftar ulang otomatis
+  if (ready) setTimeout(async () => {
+    try {
+      if (Notification.permission !== 'granted' || Date.now() - (g('push-chk', 0) || 0) < 216e5) return;
+      s('push-chk', Date.now());
+      const st = await status();
+      if (st.srv && st.srv.n === 0) { localStorage.removeItem('push-reg'); await register(true); }
+    } catch (e) {}
+  }, 9000);
 })();
