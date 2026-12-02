@@ -1762,7 +1762,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 function renderRows() {
   const favItems = favs.map(byLink).filter(Boolean), recItems = recent.map(byLink).filter(Boolean), newItems = ALL.filter(isNew).sort((a, b) => (updDate(b.link) || 0) - (updDate(a.link) || 0)).slice(0, 16);   // [RINGAN] cukup 16 yang paling baru
   $('today-slot').innerHTML = todayHTML();
-  let h = `<button class="install-card${canInstall() ? ' show' : ''}" id="install-card" onclick="doInstall(event)"><img src="icons/icon-192.png" alt=""><span><b>Pasang jadi aplikasi 📱</b><small>Ada ikonnya di HP, kebuka full screen</small></span><span class="ic-x" onclick="event.stopPropagation();hideInstall()">✕</span></button>` + memCardHTML() + `<button class="rnd-btn" onclick="openRnd()"><span class="rb-ico">🎲</span><span><b>Main apa ya?</b><small>Bingung mau main apa — biar dipilihin</small></span></button>`;
+  let h = `<button class="install-card${canInstall() ? ' show' : ''}" id="install-card" onclick="doInstall(event)"><img src="icons/icon-192.png" alt=""><span><b>Pasang Razara jadi aplikasi 📱</b><small id="ic-sub">${installEvt ? 'Tap di sini — ada ikonnya di HP, kebuka full screen' : installHow()}</small></span><span class="ic-x" onclick="event.stopPropagation();hideInstall()">✕</span></button>` + memCardHTML() + `<button class="rnd-btn" onclick="openRnd()"><span class="rb-ico">🎲</span><span><b>Main apa ya?</b><small>Bingung mau main apa — biar dipilihin</small></span></button>`;
   h += continueHTML();
   h += scHTML();
   h += `<div class="hx-sec"><div class="hx-title"><span>⭐ Favorit kamu</span>${favItems.length ? `<button onclick="navGo('fav')">Lihat semua</button>` : ''}</div>`
@@ -1951,11 +1951,14 @@ window.playPicked = () => { if (!rndPicked) return; const it = rndPicked; $('rnd
 // ═════════ APLIKASI (PWA) ═════════
 var installEvt = null;   // var (bukan let) karena udah dipakai renderRows sebelum baris ini jalan
 function isApp() { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; }
-function canInstall() { try { return !!installEvt && !isApp() && localStorage.getItem('idx-install-hide') !== '1'; } catch (e) { return !!installEvt && !isApp(); } }
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const c = $('install-card'); if (c) c.classList.toggle('show', canInstall()); });
+// 📱 kartu "Pasang Razara": tombol install kalau Chrome ngasih, kalau engga → langkah manual. Di-✕ cuma ngumpet 3 hari.
+var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);   // var: dipake renderRows sebelum baris ini jalan
+function installHow() { const ua = navigator.userAgent; return /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(ua) ? 'Buka dulu di Chrome: ⋮ → "Buka di Chrome", terus pasang dari situ' : /iphone|ipad|ipod/i.test(ua) ? 'Di Safari: tombol Bagikan ⬆️ → "Tambah ke Layar Utama"' : 'Di Chrome: ⋮ (pojok kanan atas) → "Instal aplikasi" / "Tambahkan ke layar utama"'; }
+function canInstall() { try { return !isApp() && Date.now() > Number(localStorage.getItem('idx-install-hide-til') || 0); } catch (e) { return !isApp(); } }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const c = $('install-card'); if (c) c.classList.toggle('show', canInstall()); const s = $('ic-sub'); if (s) s.textContent = 'Tap di sini — ada ikonnya di HP, kebuka full screen'; });
 window.addEventListener('appinstalled', () => { installEvt = null; const c = $('install-card'); if (c) c.classList.remove('show'); });
-window.doInstall = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; const c = $('install-card'); if (c) c.classList.remove('show'); };
-window.hideInstall = () => { try { localStorage.setItem('idx-install-hide', '1'); } catch (e) {} const c = $('install-card'); if (c) c.classList.remove('show'); };
+window.doInstall = async () => { if (!installEvt) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} return pinToast('📱 ' + installHow()); } installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; const c = $('install-card'); if (c) c.classList.remove('show'); };
+window.hideInstall = () => { try { localStorage.setItem('idx-install-hide-til', String(Date.now() + 3 * 864e5)); } catch (e) {} const c = $('install-card'); if (c) c.classList.remove('show'); };
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const t0 = Date.now();
   navigator.serviceWorker.addEventListener('controllerchange', () => {
