@@ -44,6 +44,7 @@
       ? `<a class="pb-note" href="tidur-kita.html"><span class="e">😴</span><span><b>Bobo &amp; Bangun</b><small>kasih tau ${other()} kamu mau bobo</small></span></a>`
       : `<button class="pb-note" data-go><span class="e">💌</span><span><b>Pesan hari ini dari ${dara ? 'Razan' : 'kamu buat Dara'}</b><small>tap buat baca</small></span></button>`;
     w.className = 'pb' + (night ? ' malam' : '');
+    requestAnimationFrame(() => requestAnimationFrame(() => { try { window.__ldDone && __ldDone(); } catch (e) {} }));   // ✨ loading screen ilang pas layar pembuka udah kegambar
     w.innerHTML = `<div class="pb-moon"></div><div class="pb-brand">RAZARA</div>
       <div class="pb-stack ${night ? 'bed' : ''}">${pol('a', 0)}${pol('b', 1)}${pol('c', 2)}<div class="pb-bed"><b><em>z</em><em>z</em><em>Z</em></b><u></u><span>${PE}</span><i></i></div></div>
       <div class="pb-gt"><small>${HARI[new Date().getDay()]} · hari ke-${hariKe().toLocaleString('id-ID')}</small><h1>${sp}, <span>${who}</span> ${se}</h1><p>${line}</p></div>

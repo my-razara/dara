@@ -472,8 +472,30 @@ html.lite body::before{display:none}
 .pin-hint{font-size:11px;color:var(--muted);text-align:center;margin:-.2rem 0 .6rem}
 </style>
 <link rel="stylesheet" href="ui2.css">
+
+<style>/* ✨ loading screen awal (cuma pas app baru dibuka) */
+#ld{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:radial-gradient(circle at 50% 38%,#fff 0,#fdf4f7 45%,#f8e6ec 100%);transition:opacity .45s ease,visibility .45s}
+#ld.malam{background:radial-gradient(circle at 50% 38%,#4a3866 0,#2c2140 50%,#1d1630 100%)}
+#ld.out{opacity:0;visibility:hidden}
+#ld .lh{position:relative;width:112px;height:96px}
+#ld .lh svg{position:absolute;top:0;width:76px;height:76px;filter:drop-shadow(0 8px 18px rgba(196,65,90,.28))}
+#ld .lh .a{left:0;animation:ldA 1.6s cubic-bezier(.5,0,.3,1) infinite}
+#ld .lh .b{right:0;animation:ldB 1.6s cubic-bezier(.5,0,.3,1) infinite;mix-blend-mode:multiply}
+#ld.malam .lh .b{mix-blend-mode:screen}
+#ld .wm{font:700 22px/1 'Poppins',system-ui,sans-serif;letter-spacing:.32em;color:#c4415a;padding-left:.32em}
+#ld.malam .wm{color:#f3c6d3}
+#ld .dt{display:flex;gap:6px;margin-top:.2rem}#ld .dt i{width:7px;height:7px;border-radius:50%;background:#e8a3b5;animation:ldD 1.2s ease-in-out infinite}#ld .dt i:nth-child(2){animation-delay:.15s;background:#a9c6ec}#ld .dt i:nth-child(3){animation-delay:.3s}
+#ld .sp{position:absolute;width:6px;height:6px;border-radius:50%;background:#f6c3d1;opacity:0;animation:ldS 2.4s ease-in-out infinite}
+@keyframes ldA{0%,100%{transform:translateX(-6px) scale(.96)}45%,55%{transform:translateX(12px) scale(1.06)}}
+@keyframes ldB{0%,100%{transform:translateX(6px) scale(.96)}45%,55%{transform:translateX(-12px) scale(1.06)}}
+@keyframes ldD{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-6px);opacity:1}}
+@keyframes ldS{0%{opacity:0;transform:translateY(10px) scale(.5)}40%{opacity:.9}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+@media (prefers-reduced-motion:reduce){#ld *{animation:none!important;opacity:1!important}}
+</style>
 </head>
 <body>
+<div id="ld" role="status" aria-label="Lagi buka Razara"><div class="lh"><svg class="a" viewBox="0 0 48 48"><defs><linearGradient id="ldR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9db5"/><stop offset="1" stop-color="#e0486e"/></linearGradient><linearGradient id="ldB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd0ff"/><stop offset="1" stop-color="#4f8fe0"/></linearGradient></defs><path d="M24 42S6 31 6 18.5C6 12.5 10.5 8 16 8c3.6 0 6.4 1.8 8 4.5C25.6 9.8 28.4 8 32 8c5.5 0 10 4.5 10 10.5C42 31 24 42 24 42z" fill="url(#ldR)"/></svg><svg class="b" viewBox="0 0 48 48"><path d="M24 42S6 31 6 18.5C6 12.5 10.5 8 16 8c3.6 0 6.4 1.8 8 4.5C25.6 9.8 28.4 8 32 8c5.5 0 10 4.5 10 10.5C42 31 24 42 24 42z" fill="url(#ldB)"/></svg></div><b class="wm">RAZARA</b><div class="dt"><i></i><i></i><i></i></div><span class="sp" style="left:30%;top:42%"></span><span class="sp" style="left:66%;top:38%;animation-delay:.8s"></span><span class="sp" style="left:52%;top:30%;animation-delay:1.5s"></span></div>
+<script>(function(){var l=document.getElementById('ld'),h=new Date().getHours();if(h>=19||h<4)l.className='malam';var done=false;window.__ldDone=function(){if(done)return;done=true;l.classList.add('out');setTimeout(function(){l.remove()},500)};setTimeout(window.__ldDone,9000)})();</script>
 
 <!-- WELCOME -->
 <div id="s-welcome" class="pb"></div>
@@ -3069,6 +3091,7 @@ setTimeout(() => {
 // Otomatis dari daftar UPDATED di atas. Mau nambah pengumuman umum (bukan game/hadiah)? tambah 1 baris di KABAR.
 (function () {
   const KABAR = [
+    { d: '2026-12-02 22:00', t: '✨ Loading screen baru pas buka app: dua hati yang nyatu + tulisan Razara (versi siang & malem), gantiin layar polos. Sapaan di layar pembuka juga muncul lebih cepet.' },
     { d: '2026-11-24 16:30', t: '⚡ Ada <b>Pintasan</b> di Beranda: taruh game atau fitur yang sering dibuka (maks 12), tinggal tap ＋ Tambah. 💭 Hal Kecil pindah ke Kotak Surat.' },
     { d: '2026-11-24 15:30', t: '💑 Ritual harian diganti: Catat mood, Syukur & Klaim voucher keluar dari Ritual, gantinya <b>Tebak Pasangan</b> (tiap hari: jawab + tebak jawaban pasangan) & <b>Deep Talk</b> (1 pertanyaan dalem tiap minggu). Dua-duanya kebuka setelah kalian berdua jawab — ada di Pertanyaan Harian.' },
     { d: '2026-11-24 15:00', t: '🔎 Razara AI sekarang bisa nyari di Google buat info terbaru (berita, harga, jadwal) + nyantumin sumbernya. Kalau lemot, dia otomatis nyoba lagi sendiri — ga perlu reload.' },
