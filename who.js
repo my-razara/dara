@@ -78,7 +78,7 @@
   // ── 🎨 tema baru buat halaman dalam: nular otomatis ke halaman berlatar krem polos (game/hadiah/fitur), halaman yang punya latar sendiri ga disentuh ──
   function temaBaru() {
     try {
-      if (html.classList.contains('ui2') || html.classList.contains('night') || /(^|\/)chat\.html$/.test(location.pathname) || !document.body || !document.querySelector('.wrap')) return;
+      if (html.classList.contains('ui2') || html.classList.contains('night') || /(^|\/)chat\.html$/.test(location.pathname) || !document.body) return;
       var t = document.createElement('i'); t.style.cssText = 'display:none;background:var(--cream)'; document.body.appendChild(t);
       var cb = getComputedStyle(t).backgroundColor, bb = getComputedStyle(document.body), ok = cb === bb.backgroundColor && bb.backgroundImage === 'none'; t.remove();
       if (!ok || document.getElementById('rz-tema')) return;
