@@ -75,6 +75,30 @@
   var cur = get('who-ok') && valid(get('berdua-me')) ? get('berdua-me') : null;
   var html = document.documentElement;
 
+  // ── 🎨 tema baru buat halaman dalam: nular otomatis ke halaman berlatar krem polos (game/hadiah/fitur), halaman yang punya latar sendiri ga disentuh ──
+  function temaBaru() {
+    try {
+      if (html.classList.contains('ui2') || html.classList.contains('night') || /(^|\/)chat\.html$/.test(location.pathname) || !document.body || !document.querySelector('.wrap')) return;
+      var t = document.createElement('i'); t.style.cssText = 'display:none;background:var(--cream)'; document.body.appendChild(t);
+      var cb = getComputedStyle(t).backgroundColor, bb = getComputedStyle(document.body), ok = cb === bb.backgroundColor && bb.backgroundImage === 'none'; t.remove();
+      if (!ok || document.getElementById('rz-tema')) return;
+      var st = document.createElement('style'); st.id = 'rz-tema';
+      var Q = 'html.rz-t:not(.night)';
+      st.textContent = Q + '{--n1:#5b49c8;--n2:#8767e6;--bg1:#e9dffa;--bg2:#f6e7f1;--bg3:#fbe5e1;--dot:130,100,200}' +
+        Q + '[data-user=Dara]{--n1:#c4517b;--n2:#8f67e3;--bg1:#f3dcf3;--bg2:#f9e6ef;--bg3:#fce6e2;--dot:200,100,160}' +
+        Q + '[data-user=Razan]{--n1:#2f5db8;--n2:#6a8cf0;--bg1:#dde8fb;--bg2:#ebeefb;--bg3:#f6e9ee;--dot:90,130,200}' +
+        Q + ',' + Q + ' body{background:linear-gradient(172deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%) fixed}' +
+        Q + ' body::before{background:radial-gradient(rgba(var(--dot),.2) 1.1px,transparent 1.4px) 0 0/9px 9px!important}' +
+        Q + ' .card{border:none;box-shadow:0 9px 22px -10px rgba(var(--dot),.42)}' +
+        Q + ' .btn:not(.ghost){background:linear-gradient(115deg,var(--n1),var(--n2));box-shadow:0 10px 18px -10px var(--n1)}' +
+        Q + ' .pill{border:none;box-shadow:0 5px 14px -8px rgba(var(--dot),.5)}' +
+        Q + ' .title span{color:var(--n1)}' +
+        Q + ' .chips button.on{background:var(--n1);border-color:var(--n1)}';
+      document.head.appendChild(st); html.classList.add('rz-t');
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(temaBaru, 0); }); else setTimeout(temaBaru, 0);
+
   // ── warna tema ──
   var css = 'html[data-user=Dara]:not(.night){--rose:#d4718a;--deep:#8a3352;--blush:#f2c4d0;--warm:#fbedf1;--cream:#fdf6f8}' +
     'html[data-user=Razan]:not(.night){--rose:#5a8fcc;--deep:#2c4f7c;--blush:#c3d8ee;--warm:#eaf2fa;--cream:#f5f9fd;--muted:#7f8ea3;--ink:#1e2836}' +
