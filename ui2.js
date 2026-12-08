@@ -30,6 +30,25 @@
   const tilesEl = el('u2-tiles', 'beranda', 17, '');
   el('u2-lbl', 'beranda', 39, '<span>🏃 Sehat &amp; Jadwal</span><a href="#sehat">Buka →</a>');
   const shCard = el('u2-card u2-sh', 'beranda', 40, '');
+  // 🧸 maskot Razara (dua blob) + kartu "Misi hari ini"
+  if (!$('rzm-defs')) document.body.insertAdjacentHTML('beforeend', '<svg id="rzm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="rzm-gp" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#ffd3de"/><stop offset=".6" stop-color="#ff9fb8"/><stop offset="1" stop-color="#f27a9c"/></radialGradient><radialGradient id="rzm-gb" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#cfe2ff"/><stop offset=".6" stop-color="#8fb6fb"/><stop offset="1" stop-color="#6c93ec"/></radialGradient><symbol id="rzm-pk" viewBox="0 0 80 84"><ellipse cx="22" cy="18" rx="9" ry="15" fill="url(#rzm-gp)" transform="rotate(-10 22 18)"/><ellipse cx="55" cy="18" rx="9" ry="15" fill="url(#rzm-gp)" transform="rotate(10 55 18)"/><ellipse cx="22" cy="19" rx="4" ry="9" fill="#ffc0d0" transform="rotate(-10 22 19)"/><ellipse cx="55" cy="19" rx="4" ry="9" fill="#ffc0d0" transform="rotate(10 55 19)"/><circle cx="39" cy="52" r="29" fill="url(#rzm-gp)"/><ellipse cx="28" cy="38" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-25 28 38)"/><circle cx="29" cy="52" r="3.6" fill="#40263d"/><circle cx="49" cy="52" r="3.6" fill="#40263d"/><circle cx="30.3" cy="50.7" r="1.2" fill="#fff"/><circle cx="50.3" cy="50.7" r="1.2" fill="#fff"/><path d="M34 60q5 5 10 0" stroke="#40263d" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="21" cy="60" r="5" fill="#ff7fa0" opacity=".55"/><circle cx="57" cy="60" r="5" fill="#ff7fa0" opacity=".55"/></symbol><symbol id="rzm-bl" viewBox="0 0 70 70"><circle cx="35" cy="37" r="27" fill="url(#rzm-gb)"/><ellipse cx="25" cy="24" rx="8" ry="4.5" fill="#fff" opacity=".4" transform="rotate(-25 25 24)"/><circle cx="26" cy="38" r="3.2" fill="#243656"/><circle cx="44" cy="38" r="3.2" fill="#243656"/><circle cx="27" cy="36.8" r="1.1" fill="#fff"/><circle cx="45" cy="36.8" r="1.1" fill="#fff"/><path d="M30 46q5 4.5 10 0" stroke="#243656" stroke-width="2.3" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="4.4" fill="#ff9db8" opacity=".5"/><circle cx="51" cy="45" r="4.4" fill="#ff9db8" opacity=".5"/></symbol><symbol id="rzm-cl" viewBox="0 0 120 56"><g fill="#fff"><circle cx="30" cy="36" r="19"/><circle cx="58" cy="26" r="24"/><circle cx="88" cy="36" r="19"/><rect x="12" y="36" width="96" height="20" rx="10"/></g></symbol></defs></svg>');
+  const misi = el('u2-misi', 'beranda', 11, '');
+  const ymdL = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function paintMisi() {
+    let n = 0, t = 0, rows = '', sub = '';
+    if (me() === 'Razan') { const r = (g('ritual-Dara', {}) || {})[ymdL()]; if (!r || !r.t) { misi.style.display = 'none'; return; } n = r.n || 0; t = r.t; sub = n >= t ? 'Dara udah beresin semua' : n ? 'Dara udah ' + n + ' dari ' + t : 'Dara belum mulai'; }
+    else {
+      const R = window.__ritState && window.__ritState(); if (!R || !R.shown.length) { misi.style.display = 'none'; return; }
+      n = R.n; t = R.shown.length; sub = n >= t ? 'Semua beres, mantap' : 'Tinggal ' + (t - n) + ' lagi';
+      const ik = r => (window.IKON && (IKON.svg(r.link) || IKON.svg(r.base || ''))) || '';
+      rows = [...R.shown].sort((a, b) => a.d - b.d).slice(0, 3).map(r => `<button class="u2m-r${r.d ? ' d' : ''}" data-l="${esc(r.link)}"><span class="e">${ik(r)}</span><span class="m"><b>${esc(r.n)}</b><small>${r.d ? 'Udah beres' : 'Belum dikerjain'}</small></span><i></i></button>`).join('');
+    }
+    misi.style.display = '';
+    misi.innerHTML = `<div class="u2m-b"><svg class="u2m-mc" viewBox="0 0 96 76" aria-hidden="true"><use href="#rzm-cl" x="0" y="26" width="96" height="48"/><use href="#rzm-bl" x="22" y="0" width="52" height="52"/></svg><h3>Misi hari ini</h3><div class="u2m-bar">${'<s class="f"></s>'.repeat(Math.min(n, t)) + '<s></s>'.repeat(Math.max(0, t - n))}</div><span class="u2m-p">${n}/${t} · ${sub}</span></div>${rows ? `<div class="u2m-l">${rows}<button class="u2m-all">Lihat & atur semua misi</button></div>` : ''}`;
+    const all = misi.querySelector('.u2m-all'); if (all) all.onclick = () => { vib(6); setTab('kita'); setTimeout(() => { const r = home.querySelector('.rit'); if (r) home.scrollTop = Math.max(0, r.offsetTop - 12); }, 60); };
+    misi.querySelectorAll('.u2m-r').forEach(b => b.onclick = () => { vib(6); window.__ritGo ? window.__ritGo(b.dataset.l) : (location.href = b.dataset.l); });
+  }
+
   el('u2-ttl', 'jelajah', 100, '<h2>Jelajah</h2>');
   const seg = el('u2-seg u2-ns', 'jelajah', 115, '');
   const more = el('u2-more u2-ns', 'jelajah', 175, '');
@@ -95,9 +114,7 @@
       else if (has(e, 'ib-card') && (m = /(\d+) kiriman baru dari (\w+)/.exec(b))) { t = m[1] + ' kiriman'; s2 = 'dari ' + m[2]; }
       L.push({ e, ic: emo(ic), t: cut(t.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), 22), s: cut(s2, 26), hot: has(e, 'hot') || has(e, 'ib-card') || has(e, 'ch-card') });
     });
-    const rit = home.querySelector('.rit');
-    if (rit) { const tx = ttl(rit), m = /·\s*(.+)$/.exec(tx); L.push({ rit: 1, ic: emo(tx), t: cut(tx.replace(/·.*$/, '').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').replace(/ hari ini/i, ''), 18), s: m ? m[1] + ' hari ini' : 'hari ini' }); }
-    const sig = L.map(x => x.ic + x.t + x.s + (x.hot ? 1 : 0)).join('|'); if (sig === tileSig) return; tileSig = sig;
+        const sig = L.map(x => x.ic + x.t + x.s + (x.hot ? 1 : 0)).join('|'); if (sig === tileSig) return; tileSig = sig;
     tilesEl.innerHTML = L.map((x, i) => `<button data-i="${i}" data-link="${x.e ? esc(x.e.getAttribute('href') || x.e.dataset.link || '') : ''}">${x.hot ? '<em></em>' : ''}<span>${x.ic}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('');
     tilesEl.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const x = L[+b.dataset.i]; vib(6); if (x.rit) { setTab('kita'); setTimeout(() => { const r = home.querySelector('.rit'); if (r) home.scrollTop = Math.max(0, r.offsetTop - 12); }, 60); return; } x.e.click(); });
   }
@@ -192,7 +209,7 @@
     $('u2-av').textContent = w[0]; $('u2-sp').textContent = `Selamat ${sp.toLowerCase() === 'malem' ? 'malam' : sp.toLowerCase()} ${se}`; $('u2-nm').textContent = w;
     if (window.Sehat) shCard.innerHTML = Sehat.card();
     shCard.querySelectorAll('[data-sh]').forEach(a => a.onclick = e => { e.preventDefault(); setTab('sehat'); });
-    badges();
+    badges(); try { paintMisi(); } catch (e) {}
   }
   function badges() {
     const c = (g('chat-peek-' + me(), {}) || {}).n || 0; $('u2-chn').textContent = c ? (c > 9 ? '9+' : c) : '';
