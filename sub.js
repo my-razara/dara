@@ -33,7 +33,7 @@
     frame.src = s[3] + (s[3].indexOf('?') < 0 ? '?' : '&') + (q ? q + '&' : '') + 'embed=1';
     ov.appendChild(frame); ov.style.display = 'flex'; cur = k;
     document.documentElement.style.overflow = 'hidden';
-    if (push) try { history.pushState({ sub: k }, '', location.pathname + '?sub=' + k); } catch (e) {}
+    if (push) try { var had = history.state && history.state.sub; history[had ? 'replaceState' : 'pushState']({ sub: k }, '', location.pathname + '?sub=' + k); } catch (e) {}   // pindah antar tab = timpa riwayat, biar tombol Utama/back ga mantul ke tab sebelumnya
     var t = document.querySelector('#sub-main a.on'); if (t) t.classList.remove('on');
     markHub(k);
   }
