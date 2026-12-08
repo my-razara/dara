@@ -68,9 +68,14 @@
     wink: '<circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.4 4.4 0 0 0 7.6 0M13.6 9.8h2.8"/><circle cx="9" cy="9.6" r=".9" fill="#000"/>'
   };
   var DOT = { dotr: '#e5484d', doto: '#f08a3c', doty: '#f2c230', dotg: '#3fae6a', dotb: '#4a7de0', dotp: '#8b5cd6', dotn: '#8a6a4f', dotk: '#333', dotw: '#fff' };
+  var RE_ALL = /(?:[\u{1F300}-\u{1FAFF}]|[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]\uFE0F|[\u2705\u274C\u2728\u26A1\u2B50\u231B\u23F3\u2764\u2753\u2757])(?:\uFE0F|\u200D[\u{1F300}-\u{1FAFF}\u2640\u2642\u2764]\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*/gu;
   var G = {"arrow": "↔↩➡⬅⬆🏹📈📲🔀", "down": "↕⬇👇", "paw": "⌨♟🌭🎠🎣🐈🐉🐊🐌🐍🐑🐔🐕🐘🐙🐛🐜🐞🐟🐠🐡🐢🐣🐤🐥🐦🐧🐨🐪🐬🐾🕊🕷🦀🦂🦅🦆🦈🦉🦌🦏🦔🦗🦘🦙🦜🦢🦦🦩🦭🧸🪲🪶🪸🪼", "hand": "⏭☝✌🌽🍵🏳👂👃👆👉👋👍👏👜💆💇💪🤏🤞🤳🦴🦵🦶🦷🫁", "clock": "⏱⏲⏳🕒🕓🕘🕛🕰", "sun": "☀🌅🌤🌦", "cloud": "☁☂⛈⛰❄🌈🌊🌋🌍🌐🌧🌨🌫🏔🏖🏝💧🗺", "leaf": "☘🌱🌲🌳🌴🌵🌿🍀🍂🍃🍄🎄🎋🤲🥬🪴", "user": "♻🌀🏊🏍👒👤👦👧👨👩👰👴👵👶👸💁💂💃💻🕺🙇🙋🙌🙏🚲🚴🚿🛁🤰🤵🤸🦸🧍🧎🧑🧒🧓🧔🧘🧙🧜🧞🫃", "sword": "⚔🛡", "warn": "⚠❓❗", "bolt": "⚡", "check": "✅✔", "mail": "✉💌📨📬📭🔠🔤🧧", "pen": "✍✏🖊🖋🖌🖍🪥", "spark": "✨🌟🌠💫", "x": "❌🚫", "heart": "❤🎀🎗💓💔💕💖💗💘💙💚💛💜💝💞🖤🤍🤎🧡🩷🫶", "star": "⭐🍮", "moon": "🌃🌑🌒🌓🌔🌕🌖🌗🌘🌙💤😪😴🛌", "home": "🌇🎒🎪🏕🏗🏛🏠🏡🏢🏦🏨🏫🏰👮💵", "food": "🌌🌮🌰🌶🌾🍅🍇🍈🍉🍊🍋🍌🍍🍎🍑🍒🍓🍔🍕🍖🍗🍘🍚🍛🍜🍝🍞🍟🍠🍣🍥🍦🍩🍪🍫🍬🍭🍯🍰🍱🍲🍳🍴🍶🍽🍿🎂🐝👓🥐🥑🥓🥔🥕🥖🥗🥘🥚🥛🥜🥝🥞🥟🥢🥣🥤🥥🥦🥨🥩🥪🥭🦋🦞🧀🧁🧃🧄🧅🧈🧋🫐🫑🫒🫓", "smile": "🌬🐭🐮🐯🐰🐱🐶🐷🐸🐹🐺🐻🐼👻👾😇😊😕😵🙂🙃🙅🙆🤒🤕🤗🤡🤦🤨🤭🥱🥲🥳🦁🦄🦊🦒🦓🧐🫣🫤🫥", "flower": "🌷🌸🌹🌺🌻🌼🏵💐💮🥀🪷🪻", "angry": "🍤🐳😈😡😤🦐", "gift": "🎁", "party": "🎆🎇🎉🎊", "balloon": "🎈", "trophy": "🎖🏅🏆🥇🥈🥉", "mic": "🎙🎤", "film": "🎞🎥🎬📹📺", "note": "🎟🏷📁📂📄📊📋📒📔📜📝📰🔖🔗🗂🗄🗑🥂🧾", "music": "🎧🎵🎶🎸🎹🎺🎻🎼📣📻🔇🔉🔊🔘🥁", "palette": "🎨", "dice": "🎮🎰🎲🎳🎴🕹🧩", "target": "🎯", "wink": "🐵🕶😉😋😌😎😏😛😜🙈🙊🤑🤓", "eye": "👀👁🔍🔎", "crown": "👑", "coin": "👛💰💳💸🛍🛒🪙", "users": "👥👫💋💑😗😘😚🤝🫂", "sad": "💀😔😞😣🥹🥺", "gem": "💍💎🔮🔷", "bulb": "💡", "chat": "💬💭🗣", "calendar": "📅📆🗓", "pin": "📌📍🧭", "book": "📕📖📚", "phone": "📞📡📱📴📵🔋🖥🖨🚗🪫", "camera": "📷📸🖼", "refresh": "🔁🔄", "lock": "🔏🔐🔒🔓", "key": "🔑🗝", "bell": "🔔🔕", "flame": "🔥🚒", "dotr": "🔴", "dotb": "🔵", "laugh": "😁😂😄😅😆😝😰🤣🤩🤪", "love": "😍🥰", "neutral": "😐😒😶🙄🤔🤫🫠", "cry": "😢😭😿", "wow": "😬😮😱😳🤯", "doto": "🟠", "doty": "🟡", "dotg": "🟢", "dotp": "🟣", "robot": "🤖"};
   var MAP = {};
   Object.keys(G).forEach(function (k) { for (var c of G[k]) MAP[c] = k; });
+  ['alert', 'confirm', 'prompt'].forEach(function (f) {
+    var o = window[f]; if (!o) return;
+    window[f] = function (m) { var a = Array.prototype.slice.call(arguments); if (typeof m === 'string') a[0] = m.replace(RE_ALL, '').replace(/ {2,}/g, ' ').trim(); return o.apply(window, a); };
+  });
   var css = '.emo{display:inline-block;position:relative;width:1.12em;height:1.12em;vertical-align:-.2em;line-height:1;flex:none;font-style:normal}' +
     '.emo::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}' +
     '.emo>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;margin:0;padding:0}.emo-x{display:inline-block;width:0;height:0;overflow:hidden;vertical-align:top;font-size:0}' +
@@ -128,7 +133,9 @@
     var i = document.createElement('i'); i.textContent = m; s.appendChild(i); return s;
   }
   function one(t) {
-    var p = t.parentNode; if (!p || skip(p)) return;
+    var p = t.parentNode; if (!p) return;
+    if (p.tagName === 'OPTION') { if (p.hasAttribute('value') && HAS.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(RE, '').replace(/\s{2,}/g, ' ').trim(); return; }
+    if (skip(p)) return;
     var v = t.nodeValue; if (!HAS.test(v)) return;
     var sole = p.childNodes.length === 1 && SOLE.test(v);
     if (sole && !groupOK(p)) return;
@@ -167,18 +174,27 @@
     var l = root.tagName === 'IFRAME' ? [root] : (root.querySelectorAll ? root.querySelectorAll('iframe') : []);
     Array.prototype.forEach.call(l, function (f) { if (!f.__emoL) { f.__emoL = 1; f.addEventListener('load', function () { hook(f); }); } hook(f); });
   }
-  var q = [], raf = 0;
+  var q = [], raf = 0, obs;
   function flush() { raf = 0; var l = q; q = []; l.forEach(function (n) { if (n.isConnected) { try { scan(n); if (n.nodeType === 1) frames(n); } catch (e) {} } }); }
   function init() {
     if (document.title && HAS.test(document.title)) document.title = document.title.replace(RE, '').replace(/\s{2,}/g, ' ').trim();
     scan(document.body); frames(document.body);
-    new MutationObserver(function (ms) {
+    obs = new MutationObserver(function (ms) {
       ms.forEach(function (m) {
         if (m.type === 'characterData') q.push(m.target);
         else m.addedNodes.forEach(function (n) { if (n.nodeType === 1 || n.nodeType === 3) q.push(n); });
       });
-      if (!raf) raf = requestAnimationFrame(flush);
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      if (document.readyState === 'loading') flush(); else if (!raf) raf = requestAnimationFrame(flush);
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
-  if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
+  if (document.body) init();
+  else {
+    obs = new MutationObserver(function (ms) {
+      ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { if (n.nodeType === 1 || n.nodeType === 3) q.push(n); }); });
+      if (document.body) flush();
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    document.addEventListener('DOMContentLoaded', function () { obs.disconnect(); init(); });
+  }
 })();
