@@ -92,6 +92,7 @@
   }
   function route() {
     [...home.children].forEach(tag);
+    try { const rb = home.querySelector('.rnd-btn'); if (rb && !rb.querySelector('.u2h-mc')) rb.insertAdjacentHTML('beforeend', '<svg class="u2h-mc" viewBox="0 0 94 72" aria-hidden="true"><use href="#rzm-cl" x="0" y="34" width="94" height="38"/><use href="#rzm-pk" x="10" y="0" width="44" height="46"/><use href="#rzm-bl" x="48" y="16" width="34" height="34"/></svg>'); } catch (e) {}
     try { const th = home.querySelector('#today-slot .today'); if (th && !th.querySelector('.u2h-mc')) th.insertAdjacentHTML('beforeend', '<svg class="u2h-mc" viewBox="0 0 112 92" aria-hidden="true"><use href="#rzm-cl" x="0" y="46" width="112" height="44"/><use href="#rzm-pk" x="14" y="4" width="62" height="66"/><use href="#rzm-bl" x="62" y="30" width="44" height="44"/></svg>'); } catch (e) {}
     ['today-slot', 'home-rows'].forEach(id => { const h = $(id); if (h) [...h.children].forEach(tag); });
     paintTiles();
