@@ -1603,7 +1603,7 @@ window.scGo = l => {
   location.href = l;
 };
 window.scEdit = () => { window.__scEd = !window.__scEd; renderRows(); };
-window.scPick = () => {
+window.scPick = () => { { const ok = favs.filter(scItem); if (ok.length !== favs.length) { favs = ok; LS.set('idx-favs', favs); } }
   const seen = new Set(), L = [];
   ALL.forEach(it => { if (!it.link || it.secret || seen.has(it.link) || it.cat === 'secret') return; seen.add(it.link); L.push(it); (it.folder || []).forEach(x => { if (x.link && !seen.has(x.link)) { seen.add(x.link); L.push(x); } }); });
   scExtra().forEach(x => { if (!seen.has(x.link)) { seen.add(x.link); L.push(x); } });
@@ -1615,7 +1615,7 @@ window.scPick = () => {
   document.body.appendChild(o);
   const paint = () => {
     const q = (o.querySelector('#sc-q').value || '').toLowerCase().trim();
-    o.querySelector('.sc-cnt').textContent = `${favs.length}/${SC_MAX} dipilih`;
+    o.querySelector('.sc-cnt').textContent = `${favs.filter(scItem).length}/${SC_MAX} dipilih`;
     o.querySelector('.sc-list').innerHTML = L.filter(it => !q || (it.label + ' ' + (it.sub || '')).toLowerCase().includes(q)).slice(0, 120)
       .map(it => `<button class="sc-row ${favs.includes(it.link) ? 'on' : ''}" data-l="${escH(it.link)}"><span class="e">${it.icon}</span><span class="m"><b>${escH(it.label)}</b><small>${escH(String(it.sub || '').slice(0, 60))}</small></span><i>${favs.includes(it.link) ? '✓' : '＋'}</i></button>`).join('') || '<p class="sc-cnt">Ga ketemu 😅</p>';
     try { window.IKON && IKON.apply(o); } catch (e) {}
@@ -1623,7 +1623,7 @@ window.scPick = () => {
   o.addEventListener('click', e => {
     if (e.target === o || e.target.closest('[data-x]')) { o.remove(); renderRows(); decorateGrid(); return; }
     const r = e.target.closest('[data-l]'); if (!r) return; const l = r.dataset.l;
-    if (favs.includes(l)) favs = favs.filter(x => x !== l); else { if (favs.length >= SC_MAX) return pinToast(`Maksimal ${SC_MAX} pintasan`); favs = [...favs, l]; }
+    if (favs.includes(l)) favs = favs.filter(x => x !== l); else { if (favs.filter(scItem).length >= SC_MAX) return pinToast(`Maksimal ${SC_MAX} pintasan`); favs = [...favs, l]; }
     LS.set('idx-favs', favs); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} paint();
   });
   o.querySelector('#sc-q').addEventListener('input', paint); paint();
