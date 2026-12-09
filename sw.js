@@ -1,6 +1,6 @@
 // ═══ Untuk Dara — service worker (bikin website bisa di-install & tetap jalan pas offline) ═══
 // Naikkan angka VERSI kalau mau maksa semua HP buang simpanan lama.
-const VERSI = 'v176';
+const VERSI = 'v177';
 // notifikasi tanpa emoji (judul & isi, dari app maupun dari server)
 const _EMO = /(?:[\u{1F300}-\u{1FAFF}]|[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]\uFE0F|[⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗❤➕-➗➰➿⬛⬜⭐⭕])(?:\uFE0F|\u200D[\u{1F300}-\u{1FAFF}\u2640\u2642\u2764]\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const _noEmo = t => String(t == null ? '' : t).replace(_EMO, '').replace(/\s{2,}/g, ' ').trim();
@@ -250,7 +250,7 @@ self.addEventListener('install', e => {
       }
     }
     const want = new Set(ASET.concat(INTI).concat([...redo]));
-    await Promise.all([...want].filter(f => !done.has(f)).map(f => c.add(f).catch(() => {})));
+    await Promise.all([...want].filter(f => !done.has(f)).map(f => fetch(f, { cache: 'reload' }).then(r => r.ok ? c.put(f, r) : null).catch(() => {})));
     if (neu) await meta.put('/__versi', new Response(JSON.stringify(neu)));
   })());
 });
@@ -258,6 +258,17 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('untuk-dara-') && k !== CACHE && k !== 'untuk-dara-meta').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// Buka LANGSUNG dari simpanan HP (cepet & jalan offline). Yang belum pernah dibuka → ambil dari internet lalu disimpan.
+// Update dari GitHub masuk lewat service worker versi baru (install di atas ngunduh ulang file yang berubah).
+async function cacheDulu(req, olah, cadangan) {
+  const c = await caches.match(req, { ignoreSearch: true });
+  if (c) return olah(c);
+  try {
+    const r = await fetch(req, { cache: 'no-cache' });
+    if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(x => x.put(req, cp)); }
+    return olah(r);
+  } catch (er) { return cadangan(); }
+}
 // Ambil versi terbaru dari internet, TAPI kalau sinyal lemot (lewat `ms`) dan ada simpanan → pakai simpanan dulu.
 // Unduhan terbaru tetap jalan di belakang & nyimpen ke cache, jadi buka berikutnya udah versi baru.
 // (Dulu nunggu internet tanpa batas → Back ke Beranda bisa macet lama di sinyal jelek.)
@@ -281,13 +292,13 @@ self.addEventListener('fetch', e => {
     if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(url.host)) e.respondWith(staleWhileRevalidate(req));
     return;                                                // Google Script, Drive, foto, WhatsApp → nggak disentuh
   }
-  // halaman HTML: SELALU coba ambil versi terbaru dulu (biar update dari GitHub langsung kepakai), kalau offline pakai simpanan
+  // halaman HTML & file kode: langsung dari simpanan HP (ga nunggu internet). Update masuk lewat SW versi baru.
   if (req.mode === 'navigate' || req.destination === 'document' || url.pathname.endsWith('.html')) {
-    e.respondWith(cepat(e, req, 1500, undefined, sisipin, () => caches.match('index.html').then(sisipin)));
+    e.respondWith(cacheDulu(req, sisipin, () => caches.match('index.html').then(sisipin)));
     return;
   }
-  // file kode (.js/.css/.json) juga ambil yang terbaru dulu, biar halaman & kodenya ga beda versi abis update; offline → simpanan
-  if (/\.(js|css|json)$/.test(url.pathname)) {
+  if (/\.(js|css)$/.test(url.pathname)) { e.respondWith(cacheDulu(req, r => r, () => fetch(req))); return; }
+  if (/\.json$/.test(url.pathname)) {
     e.respondWith(cepat(e, req, 1000, { cache: 'no-cache' }, r => r, () => fetch(req)));
     return;
   }
