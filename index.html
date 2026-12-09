@@ -2393,6 +2393,19 @@ setTimeout(() => {
       letter: `Dara,\n\nhari ini hari ke-${sp.n} kita. Angkanya bulet, cantik — kayak kamu 😌\n\n${sp.n} hari, dan aku belum bosen sedetik pun.\n\nMakasih buat semua harinya. Ayo bikin ribuan hari lagi.\n\n— Razan 🤍` },
   }[sp.type];
   if (!T) return;
+  // ── HP Razan: suratnya kebalikan (dari Dara buat Razan), tombol bales ke Dara ──
+  const ME = get('berdua-me', 'Dara') === 'Razan' ? 'Razan' : 'Dara', OT = ME === 'Razan' ? 'Dara' : 'Razan';
+  const WA_TO = ME === 'Razan' ? '6287703706518' : '6285692740607';
+  if (ME === 'Razan') {
+    const L = {
+      mensive: `Razan sayang,\n\nhari ini tepat ${sp.n} bulan kita bareng. ${sp.n} kali tanggal 10, dan aku masih seneng tiap inget kamu.\n\nMakasih udah sabar sama aku, udah dengerin cerita-ceritaku, udah tetep milih aku tiap hari.\n\nKe bulan-bulan berikutnya — bareng terus ya.\n\nHappy mensive, sayangku 🤍\n— Dara`,
+      anniv: `Razan sayang,\n\n${sp.n} tahun yang lalu, hari ini, kita mulai semuanya. Dan aku masih inget rasanya.\n\nMakasih udah jadi tempat aku pulang, udah sabar, udah sayang sama aku sebanyak ini.\n\nAku mau lewatin tahun-tahun berikutnya sama kamu.\n\nHappy anniversary 🥂\n— Dara`,
+      ratus: `Razan,\n\nhari ini hari ke-${sp.n} kita. Angkanya bulet, cantik 😌\n\n${sp.n} hari, dan aku masih seneng tiap kamu chat duluan.\n\nMakasih buat semua harinya. Ayo bikin ribuan hari lagi.\n\n— Dara 🤍`,
+      ultah: `Hari ini Dara ulang tahun 🎂\n\nSurat dari kamu udah nunggu di HP-nya.\n\nJangan lupa ucapin langsung juga ya — telpon, chat, atau dateng. Hari ini harinya dia 🤍`
+    };
+    T.letter = L[sp.type] || T.letter;
+    if (sp.type === 'ultah') { T.title = 'Hari ini Dara ulang tahun!'; T.sub = 'Jangan lupa ucapin langsung ya 🎉'; }
+  }
   const key = sp.type + ':' + sp.date;
 
   // ── banner di atas kartu "hari ini" ──
@@ -2408,13 +2421,13 @@ setTimeout(() => {
   renderRows = function () { _rr2(); const s = $('today-slot'); if (s && !s.querySelector('.sp-banner')) s.insertAdjacentHTML('afterbegin', bannerHTML()); };
 
   // ── surat ──
-  const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.innerHTML = `<div class="sp-letter" style="--c1:${T.c1};--c2:${T.c2}"><span class="sp-seal">${T.e}</span><p class="sp-text" id="sp-text"></p><a class="sp-wa" id="sp-wa" target="_blank" rel="noopener">💬 Bales ke Razan</a><button class="sp-close" onclick="spClose()">Tutup</button></div>`;
+  const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.innerHTML = `<div class="sp-letter" style="--c1:${T.c1};--c2:${T.c2}"><span class="sp-seal">${T.e}</span><p class="sp-text" id="sp-text"></p><a class="sp-wa" id="sp-wa" target="_blank" rel="noopener">💬 ${ME === 'Razan' && sp.type === 'ultah' ? 'Ucapin ke Dara' : 'Bales ke ' + OT}</a><button class="sp-close" onclick="spClose()">Tutup</button></div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', e => { if (e.target === ov) spClose(); });
   let typeT;
   window.spOpen = () => {
     ov.classList.add('show'); const p = $('sp-text'); clearTimeout(typeT);
-    $('sp-wa').href = `https://wa.me/6285692740607?text=${encodeURIComponent(sp.type === 'ultah' ? 'Makasih sayang udah ngucapin 🥹🎂 Aku sayang kamu 🤍' : `${T.title} juga sayang 🥹🤍 Makasih suratnya!`)}`;
+    $('sp-wa').href = `https://wa.me/${WA_TO}?text=${encodeURIComponent(sp.type === 'ultah' ? (ME === 'Razan' ? 'Selamat ulang tahun sayangku 🎂🤍 Semoga tahun ini isinya sehat, ketawa, dan semua doamu dikabulin. Aku sayang kamu!' : 'Makasih sayang udah ngucapin 🥹🎂 Aku sayang kamu 🤍') : `${T.title} juga sayang 🥹🤍 Makasih suratnya!`)}`;
     const r = get('idx-spesial-read', {});
     if (r[key]) { p.textContent = T.letter; return; }
     let i = 0; const step = () => { p.innerHTML = escH(T.letter.slice(0, i)) + '<span class="sp-cur"></span>'; if (i++ < T.letter.length) typeT = setTimeout(step, T.letter[i - 1] === '\n' ? 160 : 28); else { p.textContent = T.letter; } }; step();
