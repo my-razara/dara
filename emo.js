@@ -97,16 +97,19 @@
     '.emo>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;margin:0;padding:0}.emo-x{display:inline-block;width:0;height:0;overflow:hidden;vertical-align:top;font-size:0}' +
     '.emo[data-k^=dot]::before{border-radius:50%;inset:.14em;background:var(--dc)}' +
     '.emo[data-k=dotw]::before{box-shadow:inset 0 0 0 1.5px #c9c4d4}';
-  var iconKey = '', iconSt;
+  // aturan CSS ikon dibuat pas ikonnya dipakai (bukan 60 sekaligus) → Beranda lebih ringan
+  var iconKey = '', iconSt, iconPal, iconDefs, iconDone = {};
+  function iconRule(k) {
+    if (iconDone[k] || !I[k]) return; iconDone[k] = 1;
+    var p = iconPal, body = I[k].replace(/\{([RBPGMO])\}/g, 'url(#$1)').replace(/\{([dmlqehaK])\}/g, function (_, c) { return p[c]; });
+    iconSt.appendChild(document.createTextNode('.emo[data-k="' + k + '"]{--m:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + iconDefs + body + '</svg>') + '")}'));
+  }
   function iconCss() {
     var p = palNow(), key = JSON.stringify(p); if (key === iconKey) return; iconKey = key;
-    var d = gradDefs(p), out = '';
-    Object.keys(I).forEach(function (k) {
-      var body = I[k].replace(/\{([RBPGMO])\}/g, 'url(#$1)').replace(/\{([dmlqehaK])\}/g, function (_, c) { return p[c]; });
-      out += '.emo[data-k="' + k + '"]{--m:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + d + body + '</svg>') + '")}';
-    });
+    iconPal = p; iconDefs = gradDefs(p);
     if (!iconSt) { iconSt = document.createElement('style'); iconSt.id = 'emo-css-i'; (document.head || document.documentElement).appendChild(iconSt); }
-    iconSt.textContent = out;
+    var used = Object.keys(iconDone); iconDone = {}; iconSt.textContent = '';
+    used.forEach(iconRule);
   }
   iconCss();
   new MutationObserver(iconCss).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-user'] });
@@ -154,7 +157,7 @@
   function node(m, key, hide) {
     var s = document.createElement('span');
     if (hide) { s.className = 'emo-x'; s.textContent = m; return s; }
-    s.className = 'emo'; s.setAttribute('data-k', key); s.setAttribute('aria-hidden', 'true');
+    iconRule(key); s.className = 'emo'; s.setAttribute('data-k', key); s.setAttribute('aria-hidden', 'true');
     var i = document.createElement('i'); i.textContent = m; s.appendChild(i); return s;
   }
   function one(t) {
