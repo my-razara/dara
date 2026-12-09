@@ -33,7 +33,7 @@
     frame.src = s[3] + (s[3].indexOf('?') < 0 ? '?' : '&') + (q ? q + '&' : '') + 'embed=1';
     ov.appendChild(frame); ov.style.display = 'flex'; cur = k;
     document.documentElement.style.overflow = 'hidden';
-    if (push) try { var had = history.state && history.state.sub; history[had ? 'replaceState' : 'pushState']({ sub: k }, '', location.pathname + '?sub=' + k); } catch (e) {}   // pindah antar tab = timpa riwayat, biar tombol Utama/back ga mantul ke tab sebelumnya
+    if (push) try { var had = history.state && history.state.sub; history[had ? 'replaceState' : 'pushState']({ sub: k, entry: had && history.state.entry ? 1 : 0 }, '', location.pathname + '?sub=' + k); } catch (e) {}   // pindah antar tab = timpa riwayat, biar tombol Utama/back ga mantul ke tab sebelumnya
     var t = document.querySelector('#sub-main a.on'); if (t) t.classList.remove('on');
     markHub(k);
   }
@@ -61,7 +61,7 @@
     // halaman layar penuh yang punya tombol melayang di atas → geser ke bawah strip biar ga ketutupan
     setTimeout(function () { try { var sb = n.getBoundingClientRect().bottom + 6, H = innerHeight; document.querySelectorAll('body *').forEach(function (el) { if (el === n || n.contains(el) || el.closest('#sub-ov')) return; var cs = getComputedStyle(el); if (cs.position !== 'fixed' && !(cs.position === 'absolute' && (!el.offsetParent || el.offsetParent === document.body || el.offsetParent === document.documentElement))) return; var r = el.getBoundingClientRect(); if (!r.height || r.height > H * 0.4 || r.top >= sb || r.bottom <= 0 || r.top > 120) return; el.style.top = (parseFloat(cs.top) || 0) + (sb - r.top) + 'px'; }); } catch (e) {} }, 60);
     var m = /[?&]sub=([a-z0-9-]+)/.exec(location.search), q = /[?&]subq=([^&#]*)/.exec(location.search);
-    if (m) { try { history.replaceState(null, '', location.pathname); history.pushState({ sub: m[1] }, '', location.pathname + '?sub=' + m[1]); } catch (e) {} open(m[1], false, q ? decodeURIComponent(q[1]) : ''); }
+    if (m) { try { history.replaceState({ sub: m[1], entry: 1 }, '', location.pathname + '?sub=' + m[1]);  /* datang lewat link → ga nambah riwayat, Back langsung balik ke asal */ } catch (e) {} open(m[1], false, q ? decodeURIComponent(q[1]) : ''); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   window.Sub = { open: function (k) { open(k, true); }, close: back };
