@@ -45,6 +45,7 @@
     .hub-tabs a{position:relative;display:block;text-align:center;text-decoration:none;color:#9a8070;border-radius:13px;padding:.35rem .15rem .32rem;font-size:10.5px;font-weight:500;line-height:1.2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     @media (max-width:360px){.hub-tabs a{font-size:9.5px;letter-spacing:-.2px;padding-left:.05rem;padding-right:.05rem}}
     .hub-tabs a span{display:block;font-size:1.15rem;line-height:1.25}
+    .hub-tabs a span svg{width:1.45rem;height:1.45rem;display:block;margin:0 auto}
     .hub-tabs a.on{background:linear-gradient(135deg,#d48c80,#a8584c);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(168,88,76,.25)}
     .hub-tabs a i{position:absolute;top:2px;right:3px;font-style:normal;font-size:8.5px;font-weight:700;background:#2e7d4f;color:#fff;border-radius:50px;padding:0 .3rem;line-height:1.5}
     .hub-tabs a.on i{background:#fff;color:#a8584c}
@@ -52,7 +53,7 @@
     html.night .hub-tabs{background:rgba(40,28,26,.85)}`;
     document.head.appendChild(css);
     const d = document.createElement('nav'); d.id = 'hub-tabs'; d.className = 'hub-tabs'; d.setAttribute('aria-label', G.t);
-    d.innerHTML = `<div class="ht">${G.t}</div><div class="hr">${G.tabs.map(([id, e, n, sb]) => { const b = sb ? '' : badge(id), on = id === PAGE && (sb || '') === SUB; return `<a href="${id}.html${sb ? '?sub=' + sb : ''}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span>${e}</span>${n}${b ? `<i>${b}</i>` : ''}</a>`; }).join('')}</div>`;
+    d.innerHTML = `<div class="ht">${G.t}</div><div class="hr">${G.tabs.map(([id, e, n, sb]) => { const b = sb ? '' : badge(id), on = id === PAGE && (sb || '') === SUB; return `<a href="${id}.html${sb ? '?sub=' + sb : ''}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span>${(window.IKON && IKON.has(id + '.html')) ? IKON.svg(id + '.html') : e}</span>${n}${b ? `<i>${b}</i>` : ''}</a>`; }).join('')}</div>`;
     d.querySelectorAll('a').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); if (a.classList.contains('on')) return; const h = a.getAttribute('href'), m = /^([a-z0-9-]+)\.html(?:\?sub=([a-z0-9-]+))?$/.exec(h); if (m && m[1] === PAGE && window.Sub) { if (m[2]) Sub.open(m[2]); else Sub.close(); return; } location.replace(h); }));
     // halaman yang layarnya "fixed" penuh (ketemuan, tenangin diri) → tab masuk di atas bar-nya
     const fx = document.querySelector('body > .hub');
