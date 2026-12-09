@@ -1,6 +1,6 @@
 // ═══ Untuk Dara — service worker (bikin website bisa di-install & tetap jalan pas offline) ═══
 // Naikkan angka VERSI kalau mau maksa semua HP buang simpanan lama.
-const VERSI = 'v174';
+const VERSI = 'v175';
 // notifikasi tanpa emoji (judul & isi, dari app maupun dari server)
 const _EMO = /(?:[\u{1F300}-\u{1FAFF}]|[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]\uFE0F|[⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗❤➕-➗➰➿⬛⬜⭐⭕])(?:\uFE0F|\u200D[\u{1F300}-\u{1FAFF}\u2640\u2642\u2764]\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const _noEmo = t => String(t == null ? '' : t).replace(_EMO, '').replace(/\s{2,}/g, ' ').trim();
@@ -258,6 +258,22 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('untuk-dara-') && k !== CACHE && k !== 'untuk-dara-meta').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// Ambil versi terbaru dari internet, TAPI kalau sinyal lemot (lewat `ms`) dan ada simpanan → pakai simpanan dulu.
+// Unduhan terbaru tetap jalan di belakang & nyimpen ke cache, jadi buka berikutnya udah versi baru.
+// (Dulu nunggu internet tanpa batas → Back ke Beranda bisa macet lama di sinyal jelek.)
+function cepat(e, req, ms, opt, olah, cadangan) {
+  return new Promise(selesai => {
+    let beres = false;
+    const kirim = r => { if (!beres) { beres = true; selesai(r); } };
+    const simpanan = () => caches.match(req, { ignoreSearch: true });
+    const net = fetch(req, opt).then(r => { if (r.ok) { const cp = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, cp))); } return r; });
+    e.waitUntil(net.catch(() => {}));
+    const t = setTimeout(() => simpanan().then(c => { if (c) kirim(olah(c)); }), ms);
+    net.then(r => { clearTimeout(t); if (!beres) kirim(olah(r)); })
+       .catch(() => { clearTimeout(t); simpanan().then(c => kirim(c ? olah(c) : cadangan())); });
+  });
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;                       // kirim data (upload, keuangan) → langsung ke internet
@@ -267,14 +283,12 @@ self.addEventListener('fetch', e => {
   }
   // halaman HTML: SELALU coba ambil versi terbaru dulu (biar update dari GitHub langsung kepakai), kalau offline pakai simpanan
   if (req.mode === 'navigate' || req.destination === 'document' || url.pathname.endsWith('.html')) {
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return sisipin(r); })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r ? sisipin(r) : caches.match('index.html').then(sisipin))));
+    e.respondWith(cepat(e, req, 1500, undefined, sisipin, () => caches.match('index.html').then(sisipin)));
     return;
   }
   // file kode (.js/.css/.json) juga ambil yang terbaru dulu, biar halaman & kodenya ga beda versi abis update; offline → simpanan
   if (/\.(js|css|json)$/.test(url.pathname)) {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req))));
+    e.respondWith(cepat(e, req, 1000, { cache: 'no-cache' }, r => r, () => fetch(req)));
     return;
   }
   e.respondWith(staleWhileRevalidate(req));
