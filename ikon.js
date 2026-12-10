@@ -293,7 +293,12 @@
   const H0 = document.documentElement;
   let q = 0; const soon = () => { if (q) return; q = setTimeout(() => { q = 0; try { apply(); } catch (e) {} }, 60); };
   const now = () => { try { apply(); } catch (e) {} };
-  new MutationObserver(() => (MENU || !H0.classList.contains('ik-hd')) ? now() : soon()).observe(H0, { childList: true, subtree: true });
+  // perubahan yang cuma dari emo.js (bungkus emoji jadi ikon) dicuekin → ga saling memicu bolak-balik (bikin Beranda berat)
+  const cumaEmo = n => n.nodeType === 3 || (n.classList && (n.classList.contains('emo') || n.classList.contains('emo-x')));
+  new MutationObserver(ms => {
+    if (ms.every(m => Array.prototype.every.call(m.addedNodes, cumaEmo) && Array.prototype.every.call(m.removedNodes, cumaEmo))) return;
+    (MENU || !H0.classList.contains('ik-hd')) ? now() : soon();
+  }).observe(H0, { childList: true, subtree: true });
   const done = () => { now(); requestAnimationFrame(() => { now(); H0.classList.add('ik-hd'); setTimeout(() => { if (!hdr) hdr = 2; }, 1500); setTimeout(() => { if (!ttl) ttl = 2; }, 20000); }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done();
   now();

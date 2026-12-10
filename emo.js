@@ -121,7 +121,7 @@
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, OPTION: 1, SELECT: 1, CANVAS: 1, svg: 1, SVG: 1, CODE: 1, NOSCRIPT: 1, TITLE: 1 };
   function skip(el) {
     for (; el && el.nodeType === 1; el = el.parentNode) {
-      if (SKIP[el.tagName] || el.isContentEditable || el.hasAttribute('data-emo-keep') || (el.classList && el.classList.contains('emo'))) return true;
+      if (SKIP[el.tagName] || (el.hasAttribute('contenteditable') && el.getAttribute('contenteditable') !== 'false') || el.hasAttribute('data-emo-keep') || (el.classList && el.classList.contains('emo'))) return true;
     }
     return false;
   }
@@ -171,7 +171,7 @@
     while ((m = RE.exec(v))) {
       if (m.index > last) out.appendChild(document.createTextNode(v.slice(last, m.index)));
       var k = keyOf(m[0]);
-      var big = parseFloat(getComputedStyle(p).fontSize) >= 36 && /^(smile|laugh|sad|cry|angry|neutral|love|wow|wink|hand|user|users|spark|paw|cloud)$/.test(k || 'spark');
+      var big = sole && /^(smile|laugh|sad|cry|angry|neutral|love|wow|wink|hand|user|users|spark|paw|cloud)$/.test(k || 'spark') && parseFloat(getComputedStyle(p).fontSize) >= 36 && /^(smile|laugh|sad|cry|angry|neutral|love|wow|wink|hand|user|users|spark|paw|cloud)$/.test(k || 'spark');
       out.appendChild(node(m[0], k || 'spark', big || (!k && !sole)));
       last = m.index + m[0].length;
     }
