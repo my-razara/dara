@@ -341,7 +341,7 @@ function lyWin(s, c) {
   let w = e.m.get(key); if (!w) { const a = SONG.start + s.t0 - .35, b = SONG.start + s.t1 - .05; w = c.t.filter(l => l.t >= a && l.t < b); e.m.set(key, w); } return w;
 }
 const LY = (s, i, fol) => {
-  if (!s.say) return ''; const c = lyc(); if (!c.a.length) return '';
+  const c = lyc(); if (!c.a.length) return ''; if (!(s.say || (c.t && SONG && (s.ty === 'counter' || s.ty === 'bars')))) return '';
   if (c.t && SONG) {
     const w = lyWin(s, c); if (!w.length) return ''; const ts = CURT + .05;
     if (fol) { let k = 0; for (let j = 0; j < w.length; j++) if (w[j].t <= ts) k = j; const l = w[k - i]; return i === 0 ? w[k].x : (l ? l.x : ''); }
@@ -349,6 +349,27 @@ const LY = (s, i, fol) => {
   }
   return c.a[(LSTART() + s.ly + i) % c.a.length];
 };
+
+/* kata & potongan 1-2 kata dengan waktu perkiraan (dibagi rata sesuai panjang kata di tiap baris berwaktu) */
+function lyWords(c) {
+  if (c.w) return c.w; const L = c.t, W = [], K = [];
+  L.forEach((l, j) => {
+    const e = Math.min(j + 1 < L.length ? L[j + 1].t : l.t + 2.5, l.t + 4), ws = l.x.split(/\s+/).filter(Boolean), wt = ws.map(w => w.length + 1.5), tot = wt.reduce((a, b) => a + b, 0); let acc = 0, ci = 0;
+    const tm = ws.map((w, k) => { const t = l.t + (e - l.t) * acc / tot; acc += wt[k]; return t; });
+    ws.forEach((w, k) => W.push({ t: tm[k], x: w, j }));
+    while (ci < ws.length) { const n = ws.length - ci === 3 ? 3 : Math.min(2, ws.length - ci); K.push({ t: tm[ci], x: ws.slice(ci, ci + n).join(' '), j }); ci += n; }
+  });
+  c.w = W; c.k = K; return W;
+}
+/* potongan kata yang lagi dinyanyikan sekarang */
+function CK(s) {
+  const c = lyc(); if (!c.t || !SONG) return ''; lyWords(c); let r = null; const ts = CURT + .05;
+  for (const k of c.k) { if (k.t <= ts) r = k; else break; } return r && ts - r.t < 3 ? r.x : '';
+}
+/* kata-kata yang sudah dinyanyikan di adegan ini (buat gelembung chat) */
+function CW(s, n) {
+  const c = lyc(); if (!c.t || !SONG) return null; const W = lyWords(c), a = SONG.start + s.t0 - .35, ts = CURT + .05, r = W.filter(w => w.t >= a && w.t <= ts); return r.slice(-n);
+}
 const CONS = { chat: 3, counter: 1, disc: 1, discface: 2, bars: 1, post: 1, status: 1, story: 1, library: 2, end: 2 };
 function cover(g, im, x, y, w, h, zoom, px, py) {
   const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
@@ -402,13 +423,13 @@ function disc(g, X, face) {
   if (face) { circ(g, PH(s.a), 0, 0, 178, 1.05 + .08 * X.p); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 178, 0, 7); g.stroke(); }
   else {
     g.fillStyle = '#ddd3c2'; g.beginPath(); g.arc(0, 0, 62, 0, 7); g.fill(); g.strokeStyle = '#a79f8e'; g.lineWidth = 3; g.stroke(); g.beginPath(); g.arc(0, 0, 90, 0, 7); g.stroke();
-    const w = L0.split(/\s+/).filter(Boolean), l1 = w.slice(0, 2).join(' ').toUpperCase(), l2 = w.slice(2, 4).join(' ').toUpperCase();
+    const w = (CK(s) || L0).split(/\s+/).filter(Boolean), l1 = w.slice(0, 2).join(' ').toUpperCase(), l2 = w.slice(2, 4).join(' ').toUpperCase();
     g.save(); g.rotate(-.22); ctxt(g, l1, 0, l2 ? 0 : 50, 'italic 800 130px ' + FONT, 'rgba(20,16,14,.9)', 'center', .8, 400); ctxt(g, l2, 0, 100, 'italic 800 130px ' + FONT, 'rgba(20,16,14,.9)', 'center', .8, 400); g.restore();
   }
   g.restore();
   if (face) {
     const p = E.back(cl(X.u / .45)); g.save(); g.translate(40 + (1 - p) * -200, 70); g.fillStyle = '#fff'; rr(g, 0, 0, 92, 112, 8); g.fill(); cover(g, PH(s.a + 1), 5, 5, 82, 102, 1, 0, 0); g.restore();
-    const bt = LY(s, 1, 1); if (bt) { const bp = E.back(cl((X.u - .3) / .4)); g.save(); g.translate(W / 2 + 40, H / 2 + 10); g.scale(bp, bp); g.font = '600 18px ' + FONT; const bwid = Math.min(240, g.measureText(bt).width + 30); g.fillStyle = '#fff'; rr(g, 0, 0, bwid, 38, 19); g.fill(); txt(g, bt, bwid / 2, 25, '600 18px ' + FONT, '#222', 'center', bwid - 24); g.restore(); }
+    const bt = CK(s) || LY(s, 1, 1); if (bt) { const bp = E.back(cl((X.u - .3) / .4)); g.save(); g.translate(W / 2 + 40, H / 2 + 10); g.scale(bp, bp); g.font = '600 18px ' + FONT; const bwid = Math.min(240, g.measureText(bt).width + 30); g.fillStyle = '#fff'; rr(g, 0, 0, bwid, 38, 19); g.fill(); txt(g, bt, bwid / 2, 25, '600 18px ' + FONT, '#222', 'center', bwid - 24); g.restore(); }
     const [h1, h2] = half(L0); ctxt(g, h1, 30, H - 190, '800 56px ' + FONT, '#111', 'left', .78, W * .62); ctxt(g, h2, 30, H - 138, '800 56px ' + FONT, RED, 'left', .78, W * .62);
     ctxt(g, 'Lyrics', W - 14, 200, '800 50px ' + FONT, RED, 'right', .8);
     const L = lyr(); if (L.length) for (let i = 0; i < 9; i++) txt(g, L[(LSTART() + s.ly + i) % L.length].toLowerCase(), W - 14, 232 + i * 19, '400 13px ' + FONT, '#2a2622', 'right', 200);
@@ -418,7 +439,12 @@ function disc(g, X, face) {
 const SC_ = {
   chat(g, X) {
     const s = X.s; fillBg(g, '#f3f2ef'); bar(g, W / 2 - 100, 56, 200, 46, '#dedcd7');
-    [0, 1, 2].forEach(i => {
+    const cw = CW(s, 3); if (cw && SONG) { const base = SONG.start; cw.forEach((q, i) => {
+      const t = q.x, p = E.back(cl((CURT - q.t) / .3)); if (p <= 0) return;
+      g.font = '600 28px ' + FONT; const w = Math.min(W - 80, g.measureText(t).width + 52), x = W - 34 - w, y = 330 + i * 92;
+      g.save(); g.translate(x + w, y + 64); g.scale(p, p); g.translate(-(x + w), -(y + 64)); g.fillStyle = '#34c759'; rr(g, x, y, w, 64, 32); g.fill(); txt(g, t, x + w / 2, y + 42, '600 28px ' + FONT, '#fff', 'center', w - 36); g.restore();
+    }); }
+    else [0, 1, 2].forEach(i => {
       const t = LY(s, i); if (!t) return; const p = E.back(cl((X.u - .15 - i * X.d * .24) / .35)); if (p <= 0) return;
       g.font = '600 28px ' + FONT; const w = Math.min(W - 80, g.measureText(t).width + 52), x = W - 34 - w, y = 330 + i * 92;
       g.save(); g.translate(x + w, y + 64); g.scale(p, p); g.translate(-(x + w), -(y + 64)); g.fillStyle = '#34c759'; rr(g, x, y, w, 64, 32); g.fill(); txt(g, t, x + w / 2, y + 42, '600 28px ' + FONT, '#fff', 'center', w - 36); g.restore();
@@ -443,7 +469,7 @@ const SC_ = {
     const a = X.s.a, p = E.out(cl(X.u / .55));
     const cp = E.back(cl((X.u - .15) / .5)); circ(g, PH(a + 1), 150, H * .74, 150 * cp, 1.05 + .06 * X.p);
     g.save(); g.translate(W * .56 + (1 - p) * 320, H * .38 + (1 - p) * 240); g.rotate((22 - 15 * p) * Math.PI / 180); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 22; g.shadowOffsetY = 10; g.fillStyle = '#fff'; rr(g, -160, -215, 320, 430, 8); g.fill(); g.shadowColor = 'transparent'; cover(g, PH(a), -148, -203, 296, 406, 1.06 + .06 * X.p, 0, 0); g.restore();
-    txt(g, LY(X.s, 0), W - 28, H - 44, '600 20px ' + FONT, '#333', 'right', W - 60);
+    const bk = CK(X.s); if (bk) { const q = E.back(cl((CURT - (lyc().k.filter(k => k.x === bk && k.t <= CURT + .05).pop() || { t: CURT }).t) / .25)); g.save(); g.translate(W / 2, H * .46); g.scale(Math.max(.01, q), Math.max(.01, q)); g.font = '700 30px ' + FONT; const bwid = Math.min(W - 60, g.measureText(bk).width + 56); g.fillStyle = 'rgba(20,20,20,.88)'; rr(g, -bwid / 2, -28, bwid, 56, 28); g.fill(); txt(g, bk, 0, 11, '700 30px ' + FONT, '#fff', 'center', bwid - 36); g.restore(); }
   },
   post(g, X) {
     fillBg(g, '#efefed'); const s = X.s, a = s.a, x = 30, y = 190, w = W - 60, h = 560;
