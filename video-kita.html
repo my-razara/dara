@@ -95,6 +95,8 @@
     <input type="file" id="song" accept="audio/*" style="width:100%;font-size:12px;color:var(--muted)">
     <p class="st" id="songst"></p>
     <div id="tune" class="hide">
+      <p class="st" id="songsv"></p>
+      <button class="btn ghost" id="songdel" style="margin-top:.2rem">Hapus lagu tersimpan</button>
       <label>Kecepatan ganti adegan</label>
       <div class="seg s3" id="mul"><button data-m="0.5">Cepat</button><button data-m="1" class="on">Normal</button><button data-m="2">Lambat</button></div>
       <label>Kalau adegan kerasa kecepetan / kelamaan dari lagunya</label>
@@ -205,7 +207,7 @@ async function prep() {
 
 /* ═══ LAGU & KETUKAN ═══ */
 function fitFallback() { BD = 60 / 86 * MUL; BEATS = []; for (let t = 0; t <= DUR + BD * 2; t += BD) BEATS.push(t); }
-async function loadSong(file) {
+async function loadSong(file, nm) {
   if (!file) { SONG = null; $('tune').classList.add('hide'); setSt('songst', ''); if (IMGS.length) { buildPlan(); poster(); } return; }
   setSt('songst', 'Baca lagu…');
   const AC = window.AudioContext || window.webkitAudioContext; let ac;
@@ -220,7 +222,7 @@ async function loadSong(file) {
   const m = Math.min(n, 12000); let best = 0, L = 70;
   for (let lag = 35; lag <= 100; lag++) { let r = 0; for (let i = 0; i + lag < m; i++) r += on[i] * on[i + lag]; const bpm = 6000 / lag; r *= Math.exp(-Math.pow(Math.log(bpm / 105), 2) / (2 * .35 * .35)); if (r > best) { best = r; L = lag; } }
   SONG = { buf, env: eF, on, HS: hop / sr, L, fit: null };
-  OFF = 0; updOff(); $('tune').classList.remove('hide');
+  $('tune').classList.remove('hide'); $('songsv').textContent = 'Lagu: ' + (nm || file.name || 'tersimpan');
   buildPlan(); if (IMGS.length) poster();
 }
 function fitSong() {
@@ -252,6 +254,11 @@ function buildPlan() {
   PLAN.total = BEATS[bi]; PLAN.D = D;
 }
 function poster() { if (!PLAN.length) buildPlan(); const s = PLAN[1] || PLAN[0]; draw($('cv').getContext('2d'), s.t0 + (s.t1 - s.t0) * .6); }
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('vk', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function dbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('s').objectStore('s').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+async function dbSet(k, v) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').put(v, k); } catch (e) {} }
+async function dbDel(k) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').delete(k); } catch (e) {} }
+function saveSet() { try { localStorage.setItem('vk-set', JSON.stringify({ off: OFF, mul: MUL })); } catch (e) {} }
 function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(OFF * 1000) + ' ms'; }
 
 /* ═══ GAMBAR ═══ */
@@ -476,10 +483,11 @@ function result(blob, type) {
 /* ═══ TOMBOL ═══ */
 $('dur').querySelectorAll('button').forEach(b => b.onclick = () => { if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); marks(); if (IMGS.length) { buildPlan(); poster(); setSt('st2', `Durasi ${Math.round(PLAN.total)} detik · ${S.picks.length} foto`); } });
 $('qual').querySelectorAll('button').forEach(b => b.onclick = () => { QS = +b.dataset.q; $('qual').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-$('mul').querySelectorAll('button').forEach(b => b.onclick = () => { MUL = +b.dataset.m; $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (IMGS.length) { buildPlan(); poster(); } });
-$('song').onchange = e => loadSong(e.target.files[0]);
-$('offm').onclick = () => { OFF = Math.max(-.4, OFF - .02); updOff(); if (IMGS.length) poster(); };
-$('offp').onclick = () => { OFF = Math.min(.4, OFF + .02); updOff(); if (IMGS.length) poster(); };
+$('mul').querySelectorAll('button').forEach(b => b.onclick = () => { MUL = +b.dataset.m; saveSet(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (IMGS.length) { buildPlan(); poster(); } });
+$('song').onchange = async e => { const f = e.target.files[0]; if (!f) return loadSong(null); OFF = 0; MUL = 1; updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === '1')); await loadSong(f); if (SONG) { dbSet('song', { blob: f, name: f.name }); saveSet(); } };
+$('songdel').onclick = async () => { await dbDel('song'); try { localStorage.removeItem('vk-set'); } catch (e) {} $('song').value = ''; loadSong(null); };
+$('offm').onclick = () => { OFF = Math.max(-.4, OFF - .02); updOff(); saveSet(); if (IMGS.length) poster(); };
+$('offp').onclick = () => { OFF = Math.min(.4, OFF + .02); updOff(); saveSet(); if (IMGS.length) poster(); };
 $('clk').onclick = clicks;
 $('srt').onclick = () => { picked.sort((a, b) => (a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : 0); saveP(); marks(); clearTimeout(tmPrep); tmPrep = setTimeout(prep, 300); };
 $('clr').onclick = () => { picked = []; saveP(); marks(); clearTimeout(tmPrep); tmPrep = setTimeout(prep, 100); };
@@ -491,6 +499,7 @@ loadAlbums();
 try { picked = (JSON.parse(localStorage.getItem(KEY)) || []).filter(e => e && e.id).slice(0, MAXP); } catch (e) { picked = []; }
 if (!ALB.length) { $('grid').innerHTML = ''; setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.'); picked = []; } else { renderAlbs(); renderGrid(); }
 marks(); if (picked.length >= MINP) prep();
+(async () => { const r = await dbGet('song'); if (!r || !r.blob) return; try { const st = JSON.parse(localStorage.getItem('vk-set')) || {}; OFF = +st.off || 0; MUL = [.5, 1, 2].includes(+st.mul) ? +st.mul : 1; } catch (e) {} updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.m === MUL)); await loadSong(r.blob, r.name); $('songsv').textContent = 'Lagu tersimpan di HP ini: ' + (r.name || ''); })();
 window.__vk = { draw: t => draw($('cv').getContext('2d'), t), S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start }, toggle };
 })();
 </script>
