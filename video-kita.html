@@ -577,12 +577,27 @@ const PRESETS = {
 let PID = 'estetik';
 const P = () => PRESETS[PID], sfx = () => PID === 'estetik' ? '' : ':' + PID;
 function sceneAt(t) { for (let i = PLAN.length - 1; i >= 0; i--) if (t >= PLAN[i].t0) return PLAN[i]; return PLAN[0]; }
+function mkX(t, s) {
+  const u = t - s.t0, d = s.t1 - s.t0; let bi = s.b0; while (bi + 1 < s.b1 && t >= BEATS[bi + 1]) bi++; const bf = cl((t - BEATS[bi]) / (BEATS[bi + 1] - BEATS[bi]));
+  return { u, d, p: cl(u / d), bf, pulse: Math.exp(-bf * 5), beatN: bi - s.b0, s };
+}
+/* pergantian adegan: adegan lama ikut keluar sambil digeser/dizoom, adegan baru masuk dengan gaya berganti-ganti */
+const TR_T = .28;
 function draw(g, t) {
   if (!PLAN.length) buildPlan();
-  t = Math.max(0, Math.min(t, PLAN.total - .001)); const s = sceneAt(t), u = t - s.t0, d = s.t1 - s.t0;
-  let bi = s.b0; while (bi + 1 < s.b1 && t >= BEATS[bi + 1]) bi++; const bf = cl((t - BEATS[bi]) / (BEATS[bi + 1] - BEATS[bi]));
-  const X = { u, d, p: cl(u / d), bf, pulse: Math.exp(-bf * 5), beatN: bi - s.b0, s };
-  const C = P(); g.save(); C.sc[s.ty](g, X); g.restore();
+  t = Math.max(0, Math.min(t, PLAN.total - .001)); const s = sceneAt(t), X = mkX(t, s), u = X.u, d = X.d, C = P();
+  if (s.k > 0 && u < TR_T && C.trans !== false) {
+    const e = E.out(cl(u / TR_T)), r = 1 - e, pv = PLAN[s.k - 1], kind = (s.k + (s.ty.length)) % 4, cx = W / 2, cy = H / 2;
+    g.save(); const o = mkX(pv.t1 - .001, pv);
+    if (kind === 0) g.translate(-W * .55 * e, 0); else if (kind === 1) g.translate(0, -H * .3 * e); else { g.translate(cx, cy); g.scale(1 + .22 * e, 1 + .22 * e); g.translate(-cx, -cy); }
+    g.globalAlpha = kind >= 2 ? 1 - e * .9 : 1; C.sc[pv.ty](g, o); g.restore();
+    g.save();
+    if (kind === 0) g.translate(W * r, 0); else if (kind === 1) g.translate(0, H * .55 * r);
+    else if (kind === 2) { g.translate(cx, cy); const z = 1 + .28 * r; g.scale(z, z); g.translate(-cx, -cy); }
+    else { g.translate(cx, cy); g.rotate(.07 * r * (s.k % 2 ? 1 : -1)); const z = 1 + .2 * r; g.scale(z, z); g.translate(-cx, -cy); }
+    if (kind >= 2) g.globalAlpha = .25 + .75 * e;
+    C.sc[s.ty](g, X); g.restore();
+  } else { g.save(); C.sc[s.ty](g, X); g.restore(); }
   const fa = Math.max(0, 1 - u / .13);
   if (fa > 0 && s.k > 0 && C.flash) { g.save(); g.globalAlpha = fa * C.flash; if (C.diff.includes(s.ty)) g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
   if (C.fade && s.k === PLAN.length - 1) { const f = cl((u - (d - BD)) / (BD * .6)); if (f > 0) { g.fillStyle = C.fade; g.globalAlpha = f; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } }
