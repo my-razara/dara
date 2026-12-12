@@ -467,11 +467,3 @@
   } catch (e) {}
   setTimeout(function () { if (!window.IKON) H.classList.add('ik-off'); }, 3500);   // ikon.js gagal kemuat → balik ke emoji
 })();
-
-/* emoji → ikon garis (emo.js) */
-(function () {
-  try {
-    var cs = document.currentScript, base = cs && cs.src ? cs.src.replace(/who\.js.*$/, '') : '';
-    var s = document.createElement('script'); s.src = base + 'emo.js'; s.async = false; (document.head || document.documentElement).appendChild(s);
-  } catch (e) {}
-})();
