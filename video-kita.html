@@ -680,13 +680,13 @@ async function guessLy() {
   try {
     const st = SONG.start, D = Math.min(SONG.D + 1, SONG.buf.duration - st);
     setSt('lyst', 'Nyiapin suara…');
-    const oc = new OfflineAudioContext(1, Math.ceil(D * 16000), 16000), src = oc.createBufferSource(); src.buffer = SONG.buf; src.connect(oc.destination); src.start(0, st, D);
+    const oc = new OfflineAudioContext(1, Math.ceil(D * 16000), 16000), src = oc.createBufferSource(); src.buffer = SONG.buf; const hp = oc.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; const cp = oc.createDynamicsCompressor(); cp.threshold.value = -32; cp.ratio.value = 6; const gn = oc.createGain(); gn.gain.value = 2.5; src.connect(hp); hp.connect(lp); lp.connect(cp); cp.connect(gn); gn.connect(oc.destination); src.start(0, st, D);
     const a16 = (await oc.startRendering()).getChannelData(0);
     let asr = window.__ASR; if (!asr) { setSt('lyst', 'Nyiapin pengenal suara…'); asr = await loadAsr(); }
     setSt('lyst', 'Lagi dengerin lagunya… bisa 1–3 menit, jangan ditutup.');
     const out = await asr(a16), rows = []; let same = 0, last = '';
     for (const c of (out && out.chunks) || []) { const x = cleanLy(c.text); if (x.length < 2 || !/[a-z]/i.test(x)) continue; if (x.toLowerCase() === last) { if (++same >= 2) continue; } else same = 0; last = x.toLowerCase(); rows.push({ t: st + ((c.timestamp && c.timestamp[0]) || 0), x }); }
-    if (rows.length < 2) { setSt('lyst', 'Liriknya nggak ketangkep (suara musiknya terlalu rame). Tempel manual aja ya.'); }
+    if (rows.length < 2) { setSt('lyst', `Liriknya nggak ketangkep (suara musiknya terlalu rame, kebaca ${((out && out.chunks) || []).length} potongan). Pakai tombol Sinkron lirik pakai ketukan aja ya.`); }
     else { $('lyr').value = rows.map(r => '[' + tsFmt(r.t) + '] ' + r.x).join('\n'); $('lyr').dispatchEvent(new Event('input')); setSt('lyst', `Dapet ${rows.length} baris. Hasilnya tebakan, jadi cek dan benerin kalau ada yang salah ketik. Jangan hapus bagian [menit:detik]-nya.`); }
   } catch (e) { setSt('lyst', 'Gagal: ' + ((e && e.message) || e) + '. Cek sinyal/WiFi terus coba lagi.'); }
   busy = false; $('guess').disabled = false;
