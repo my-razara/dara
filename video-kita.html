@@ -94,6 +94,10 @@
     <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
     <label>Kualitas video</label>
     <div class="seg" id="qual" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-q="2" class="on">HD 1080p</button><button data-q="1">Hemat 540p</button></div>
+    <label>Teks di video</label>
+    <div class="seg" id="tmode"><button data-m="lirik">Lirik lagu</button><button data-m="info" class="on">Info kita</button></div>
+    <p class="note" id="infonote" style="margin-top:.35rem">Teks diisi nama kita, "Hari ke-N" dan tanggal jadian, jadi nggak perlu lirik sama sekali. Lagunya tetap bisa dipilih di bawah.</p>
+    <div id="lyblock" class="hide">
     <label for="lyr">Lirik lagu (satu baris satu kalimat, atau berwaktu: [0:33.20] baris)</label>
     <textarea id="lyr" rows="5" maxlength="5000" placeholder="Tempel atau ketik liriknya di sini. Kosong = video tanpa teks." autocomplete="off"></textarea>
     <button class="btn ghost" id="guess" type="button" style="margin-top:.4rem">Tebak lirik dari lagu</button>
@@ -112,6 +116,7 @@
       <div><label for="sstart">Lagu mulai dari detik</label><input type="text" id="sstart" inputmode="numeric" placeholder="otomatis" maxlength="4"></div>
     </div>
     <p class="note" style="margin-top:.35rem">Teks di video diambil dari lirik ini, jadi nama dan tanggal kita nggak muncul. Liriknya cuma disimpan di HP lu.</p>
+    </div>
     <label for="song">Lagu dari HP (boleh dikosongin)</label>
     <input type="file" id="song" accept="audio/*,video/*,.mp3,.m4a,.mp4,.wav,.aac,.ogg" style="width:100%;font-size:12px;color:var(--muted)">
     <p class="st" id="songst"></p>
@@ -332,10 +337,12 @@ const SYX = { somebody: 3, everybody: 4, "everybody's": 4, billionaire: 3, yeah:
 const syl = w => { const k = w.toLowerCase().replace(/[^a-z']/g, ''); if (!k) return 1; if (SYX[k]) return SYX[k]; let t = k.replace(/(?<![aeiouy])e(s|d)?$/, ''); const m = t.match(/[aeiouy]+/g); return Math.max(1, m ? m.length : 1); };
 const SYR = .19;
 function fillEnd(a) { a.forEach((l, i) => { if (l.e == null) { const n = l.x.split(/\s+/).reduce((q, w) => q + syl(w), 0); l.e = Math.min(l.t + n * SYR + .2, a[i + 1] ? a[i + 1].t : 1e9); } }); return a; }
-function lyc() { const v = $('lyr').value || '', M = SONG && SONG.match && SONG.match.ok ? SONG.match : null; if (LC.v === v && LC.m === M) return LC; const a = [], t = []; v.split('\n').forEach(x => { const m = x.match(TAG), tx = x.replace(TAG, '').trim(); if (!tx) return; a.push(tx); if (m) t.push({ t: +m[1] * 60 + +m[2], x: tx }); }); let tt = t.length >= 2 ? fillEnd(t.sort((p, q) => p.t - q.t)) : null; const EX = P().exact;
+function infoLines() { const n = hariKe(), tg = new Date(JADIAN + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); return ['Razan', '& Dara', 'Hari ke-' + n, tg + ', awal kita mulai', 'Masih sama kamu', 'Dari kenal, sampai sekarang, masih kamu', 'Makasih ya', 'udah selalu ada', 'Semoga kita terus sama-sama', 'Semoga sampai tua bareng', 'Razan & Dara']; }
+let TM = (() => { try { return localStorage.getItem('vk-tm') || 'info'; } catch (e) { return 'info'; } })();
+function lyc() { const v = TM === 'info' ? infoLines().join('\n') : ($('lyr').value || ''), M = SONG && SONG.match && SONG.match.ok ? SONG.match : null; if (LC.v === v && LC.m === M && LC.tm === TM) return LC; const a = [], t = []; v.split('\n').forEach(x => { const m = x.match(TAG), tx = x.replace(TAG, '').trim(); if (!tx) return; a.push(tx); if (m) t.push({ t: +m[1] * 60 + +m[2], x: tx }); }); let tt = t.length >= 2 ? fillEnd(t.sort((p, q) => p.t - q.t)) : null; const EX = P().exact;
   if (!tt && M && EX && EX.lt && a.length) tt = a.slice(0, EX.lt.length).map((x, i) => { const q = EX.lt[i], st = Array.isArray(q) ? q[0] : q; return { t: M.off + M.s * st, e: Array.isArray(q) ? M.off + M.s * q[1] : null, x }; });
   if (tt) fillEnd(tt);
-  LC = { v, a, t: tt, m: M }; return LC; }
+  LC = { v, a, t: tt, m: M, tm: TM }; return LC; }
 const lyr = () => lyc().a;
 const LSTART = () => Math.max(0, (parseInt($('lstart').value, 10) || 1) - 1);
 let CURT = 0, LWC = new Map();
@@ -819,6 +826,9 @@ $('tptap').onclick = tpTap;
 $('tpundo').onclick = () => { if (TP && TP.t.length) { TP.t.pop(); tpShow(); } };
 $('tpstop').onclick = () => { if (TP) tpEnd(); else { $('tp').classList.add('hide'); $('tapsync').classList.remove('hide'); } };
 document.addEventListener('keydown', e => { if (TP && e.code === 'Space') { e.preventDefault(); tpTap(); } else if (TP && e.code === 'Backspace') { $('tpundo').click(); } });
+function applyTM() { $('lyblock').classList.toggle('hide', TM !== 'lirik'); $('infonote').classList.toggle('hide', TM !== 'info'); $('tmode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === TM)); }
+$('tmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; TM = b.dataset.m; try { localStorage.setItem('vk-tm', TM); } catch (x) {} applyTM(); if (typeof redraw === 'function') redraw(); };
+applyTM();
 const saveLy = () => { try { localStorage.setItem('vk-lyr' + sfx(), JSON.stringify({ l: $('lyr').value, s: $('lstart').value, t: $('sstart').value })); } catch (e) {} };
 let tmL = 0; ['lyr', 'lstart'].forEach(i => $(i).addEventListener('input', () => { saveLy(); clearTimeout(tmL); tmL = setTimeout(() => { if (IMGS.length && !busy) { buildPlan(); poster(); } }, 200); }));
 $('sstart').addEventListener('change', () => { saveLy(); if (SONG) SONG.fit = null; if (IMGS.length && !busy) { buildPlan(); poster(); } });
