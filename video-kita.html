@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<script src="who.js"></script>
+<script src="hub.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Video Kita — Razan & Dara</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --cream:#faf6f0; --warm:#f5ede0; --blush:#e8c4b0; --rose:#c17a6f; --deep:#7a3f35; --ink:#2d1f1a; --gold:#c9a96e; --muted:#9a8070; --card:#fff; }
+  html.night { --cream:#1d1417; --warm:#2a1d22; --blush:#4a3138; --ink:#f3e6e0; --muted:#bfa7a0; --card:#2a1d22; --deep:#f0b8ae; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:var(--cream); }
+  body { font-family:'Poppins',system-ui,sans-serif; color:var(--ink); min-height:100vh; padding:.8rem .9rem calc(2rem + env(safe-area-inset-bottom)); overflow-x:hidden; }
+  .wrap { max-width:440px; margin:0 auto; }
+  h1 { font-size:1.25rem; font-weight:700; color:var(--deep); text-align:center; margin:.2rem 0 .15rem; }
+  .lead { font-size:12px; color:var(--muted); text-align:center; line-height:1.55; margin-bottom:.9rem; }
+  .card { background:var(--card); border:1px solid var(--blush); border-radius:18px; padding:.85rem .85rem .95rem; margin-bottom:.8rem; }
+  .card h2 { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:600; margin-bottom:.6rem; }
+  label { display:block; font-size:11px; color:var(--muted); margin:.55rem 0 .25rem; }
+  input[type=text] { width:100%; font:inherit; font-size:14px; padding:.55rem .7rem; border:1px solid var(--blush); border-radius:12px; background:var(--cream); color:var(--ink); min-width:0; }
+  .seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; }
+  .seg button { font:inherit; font-size:12.5px; padding:.5rem .2rem; border:1px solid var(--blush); background:var(--cream); color:var(--muted); border-radius:12px; cursor:pointer; min-width:0; }
+  .seg button.on { background:var(--rose); border-color:var(--rose); color:#fff; font-weight:600; }
+  .btn { display:block; width:100%; font:inherit; font-size:13.5px; font-weight:600; padding:.7rem .8rem; border:0; border-radius:14px; background:var(--rose); color:#fff; cursor:pointer; margin-top:.7rem; text-align:center; text-decoration:none; }
+  .btn.ghost { background:transparent; color:var(--rose); border:1px solid var(--rose); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .row2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+  .st { font-size:11.5px; color:var(--muted); text-align:center; margin-top:.55rem; min-height:1.2em; line-height:1.5; }
+  .picks { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:.4rem; }
+  .pk { position:relative; aspect-ratio:3/4; border-radius:10px; overflow:hidden; border:2px solid transparent; background:var(--warm); padding:0; cursor:pointer; }
+  .pk.sel { border-color:var(--rose); }
+  .pk img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pk small { position:absolute; left:0; right:0; bottom:0; font-size:9.5px; line-height:1.2; padding:.2rem .15rem; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.65)); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pk i { position:absolute; top:3px; right:3px; font-style:normal; font-size:9px; background:var(--rose); color:#fff; border-radius:50px; padding:0 .35rem; line-height:1.5; }
+  .alt { display:flex; gap:.4rem; overflow-x:auto; padding:.2rem 0 .3rem; margin-top:.5rem; scrollbar-width:none; }
+  .alt::-webkit-scrollbar { display:none; }
+  .alt .pk { flex:0 0 64px; }
+  .alt-h { font-size:11px; color:var(--muted); margin-top:.6rem; }
+  .stage { display:flex; justify-content:center; }
+  #cv { width:100%; max-width:270px; aspect-ratio:9/16; height:auto; border-radius:16px; background:#2a1218; display:block; box-shadow:0 8px 28px rgba(122,63,53,.22); }
+  video { width:100%; max-width:270px; aspect-ratio:9/16; border-radius:16px; background:#000; display:block; margin:0 auto; }
+  .note { font-size:11px; color:var(--muted); line-height:1.6; margin-top:.6rem; text-align:center; }
+  .hide { display:none !important; }
+  .bar { height:5px; border-radius:5px; background:var(--warm); overflow:hidden; margin-top:.55rem; }
+  .bar b { display:block; height:100%; width:0; background:var(--rose); transition:width .15s; }
+  @media (max-width:340px) { body { padding-left:.65rem; padding-right:.65rem; } .seg button { font-size:11.5px; } .picks { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Video Kita</h1>
+  <p class="lead">Foto-foto kita dari Kenangan jadi video pendek ala mograph. Fotonya dipilih otomatis, tinggal lu cek.</p>
+
+  <div class="card" id="c-set">
+    <h2>Atur dulu</h2>
+    <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
+    <label for="ttl">Judul di awal</label>
+    <input type="text" id="ttl" maxlength="26" value="Razan & Dara" autocomplete="off">
+    <label for="msg">Tulisan penutup</label>
+    <input type="text" id="msg" maxlength="60" value="Makin sayang tiap hari" autocomplete="off">
+    <button class="btn" id="go">Pilih foto otomatis</button>
+    <div class="bar hide" id="bar"><b></b></div>
+    <p class="st" id="st1"></p>
+  </div>
+
+  <div class="card hide" id="c-pick">
+    <h2>Foto pilihan</h2>
+    <div class="picks" id="picks"></div>
+    <p class="alt-h hide" id="alt-h"></p>
+    <div class="alt hide" id="alt"></div>
+    <div class="row2">
+      <button class="btn ghost" id="shuf">Acak ulang</button>
+      <button class="btn ghost" id="view">Lihat dulu</button>
+    </div>
+    <p class="note">Ketuk foto buat ganti. Foto yang lu ganti dikunci, jadi nggak ikut teracak.</p>
+  </div>
+
+  <div class="card hide" id="c-prev">
+    <h2>Tampilan</h2>
+    <div class="stage"><canvas id="cv" width="540" height="960"></canvas></div>
+    <button class="btn" id="rec">Rekam &amp; simpan</button>
+    <p class="st" id="st2"></p>
+  </div>
+
+  <div class="card hide" id="c-out">
+    <h2>Hasil</h2>
+    <video id="vid" controls playsinline></video>
+    <div class="row2">
+      <a class="btn" id="save" download>Simpan</a>
+      <button class="btn ghost" id="share">Bagikan</button>
+    </div>
+    <p class="note">Lagunya sengaja nggak dimasukin. Tempel lagu favorit pas upload di TikTok atau CapCut.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const JADIAN = '2025-05-10';
+const BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const W = 540, H = 960, FONT = "'Poppins',system-ui,sans-serif";
+const thumb = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
+const thumbAlt = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const E = { out: t => 1 - Math.pow(1 - t, 3), back: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 };
+const ACC = ['#ff8fab', '#ffd6a5', '#cdb4ff', '#9bf6ff'];
+const SC = 1.6, T_IN = 1.5, T_OUT = 1.8;
+
+let DUR = 15, S = { good: [], picks: [], cors: true }, IMGS = [], busy = false, raf = 0, lastUrl = '';
+
+function readMem() { try { return JSON.parse(localStorage.getItem('mem-idx')); } catch (e) { return null; } }
+function hariKe(d) { const a = new Date(JADIAN + 'T00:00:00'), b = d ? new Date(d + 'T00:00:00') : new Date(); if (!d) b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); }
+function fmtD(s) { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${d} ${BLN[m - 1]} ${y}`; }
+function nPhotos() { return Math.max(3, Math.round((DUR - T_IN - T_OUT) / SC)); }
+function total() { return T_IN + nPhotos() * SC + T_OUT; }
+
+/* ═══ KUMPULIN FOTO ═══ */
+function pool() {
+  const d = readMem(), seen = new Set(), out = [];
+  if (!d) return out;
+  const add = (id, date) => { if (id && !seen.has(id)) { seen.add(id); out.push({ id, date: /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : null }); } };
+  (d.albums || []).forEach(a => {
+    const its = (a.items || []).filter(x => x.type === 'image');
+    its.forEach(x => add(x.id, x.date || a.date));
+    if (!its.length && a.cover && a.coverType !== 'video') add(a.cover, a.date);
+  });
+  ((d.random && d.random.items) || []).filter(x => x.type === 'image').forEach(x => add(x.id, x.date));
+  return out;
+}
+function sample(list, max) {
+  if (list.length <= max) return list;
+  const dated = list.filter(e => e.date).sort((a, b) => a.date < b.date ? -1 : 1), und = list.filter(e => !e.date);
+  const keep = [], nd = Math.min(dated.length, Math.round(max * .85));
+  for (let k = 0; k < nd; k++) keep.push(dated[Math.floor(k * dated.length / nd)]);
+  for (let k = 0; keep.length < max && k < und.length; k++) keep.push(und[Math.floor(k * und.length / Math.max(1, max - nd))] || und[k]);
+  return keep;
+}
+function loadImg(src, alt) {
+  return new Promise(res => {
+    const im = new Image(); let done = 0, tried = 0;
+    im.crossOrigin = 'anonymous';
+    const fin = v => { if (!done) { done = 1; clearTimeout(to); res(v); } };
+    const to = setTimeout(() => fin(null), 12000);
+    im.onload = () => fin(im);
+    im.onerror = () => { if (!tried && alt) { tried = 1; im.src = alt; } else fin(null); };
+    im.src = src;
+  });
+}
+function analyse(im) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0, 64, 64);
+  const px = g.getImageData(0, 0, 64, 64).data, y = new Float32Array(4096);
+  let sum = 0;
+  for (let i = 0; i < 4096; i++) { y[i] = .3 * px[i * 4] + .59 * px[i * 4 + 1] + .11 * px[i * 4 + 2]; sum += y[i]; }
+  let s1 = 0, s2 = 0, n = 0;
+  for (let r = 1; r < 63; r++) for (let q = 1; q < 63; q++) { const i = r * 64 + q, v = 4 * y[i] - y[i - 1] - y[i + 1] - y[i - 64] - y[i + 64]; s1 += v; s2 += v * v; n++; }
+  const sharp = s2 / n - (s1 / n) * (s1 / n);
+  const c2 = document.createElement('canvas'); c2.width = 9; c2.height = 8;
+  const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.drawImage(im, 0, 0, 9, 8);
+  const p2 = g2.getImageData(0, 0, 9, 8).data; let hash = '';
+  for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) { const a = p2[(r * 9 + q) * 4] + p2[(r * 9 + q) * 4 + 1] + p2[(r * 9 + q) * 4 + 2], b = p2[(r * 9 + q + 1) * 4] + p2[(r * 9 + q + 1) * 4 + 1] + p2[(r * 9 + q + 1) * 4 + 2]; hash += a > b ? '1' : '0'; }
+  return { sharp, bright: sum / 4096, w: im.naturalWidth || 1, h: im.naturalHeight || 1, hash };
+}
+function dup(a, b) {
+  if (a.id === b.id) return true;
+  if (!a.hash || !b.hash) return false;
+  let d = 0; for (let i = 0; i < 64; i++) if (a.hash[i] !== b.hash[i]) d++;
+  return d <= 6;
+}
+
+/* ═══ PILIH FOTO ═══ */
+function select(n, jitter, exclude) {
+  const ex = exclude || [];
+  const good = S.good.filter(e => !ex.includes(e));
+  const sc = e => e.score * (jitter ? .75 + Math.random() * .5 : 1);
+  const out = [];
+  const take = e => { if (out.includes(e) || out.some(x => dup(x, e)) || ex.some(x => dup(x, e))) return false; out.push(e); return true; };
+  const dated = good.filter(e => e.date).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (dated.length >= n) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.floor(k * dated.length / n), b = Math.max(Math.floor((k + 1) * dated.length / n), a + 1);
+      for (const e of dated.slice(a, b).sort((x, y) => sc(y) - sc(x))) if (take(e)) break;
+    }
+  } else dated.forEach(e => out.length < n && take(e));
+  if (out.length < n) [...good].sort((x, y) => sc(y) - sc(x)).forEach(e => { if (out.length < n) take(e); });
+  return out.slice(0, n);
+}
+function sortPicks(a) { return a.sort((x, y) => (x.date || '9999') < (y.date || '9999') ? -1 : (x.date || '9999') > (y.date || '9999') ? 1 : 0); }
+function pickAll(jitter) {
+  const n = nPhotos(), locked = S.picks.filter(e => e.locked).slice(0, n);
+  const rest = select(n - locked.length, jitter, locked);
+  S.picks = sortPicks([...locked, ...rest]);
+}
+
+function setSt(id, t) { $(id).textContent = t || ''; }
+async function start() {
+  if (busy) return; busy = true;
+  $('go').disabled = true;
+  const all = pool();
+  if (!all.length) { setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.'); $('go').disabled = false; busy = false; return; }
+  const cand = sample(all, 64), bar = $('bar'); bar.classList.remove('hide');
+  let done = 0, okc = 0, fail = 0; const res = [];
+  const q = cand.slice();
+  const work = async () => {
+    while (q.length) {
+      const e = q.shift(), im = await loadImg(thumb(e.id, 160), thumbAlt(e.id, 160));
+      done++; bar.firstElementChild.style.width = (done / cand.length * 100) + '%'; setSt('st1', `Menilai foto ${done}/${cand.length}`);
+      if (!im) continue;
+      try { Object.assign(e, analyse(im)); res.push(e); okc++; } catch (x) { fail++; }
+    }
+  };
+  await Promise.all([work(), work(), work(), work(), work(), work()]);
+  bar.classList.add('hide');
+  if (!res.length) { setSt('st1', fail ? 'Foto nggak bisa dibaca buat dibikin video (dibatasi browser). Coba buka lagi Fotonya.' : 'Fotonya belum kebuka, cek sinyal terus coba lagi.'); $('go').disabled = false; busy = false; return; }
+  const sh = res.map(e => e.sharp).sort((a, b) => a - b), rk = v => sh.findIndex(x => x >= v) / Math.max(1, sh.length - 1);
+  res.forEach(e => {
+    e.sr = rk(e.sharp);
+    const asp = e.w / e.h, pot = asp < .9 ? 1 : asp < 1.2 ? .75 : .4;
+    e.score = .6 * e.sr + .25 * pot + .15 * (1 - Math.min(1, Math.abs(e.bright - 125) / 125));
+    e.bad = e.bright < 35 || e.bright > 232 || e.sr < .12;
+  });
+  S.good = res.filter(e => !e.bad);
+  if (S.good.length < nPhotos()) S.good = res.slice().sort((a, b) => b.score - a.score);
+  S.picks = []; pickAll(false);
+  setSt('st1', `${res.length} foto dinilai, ${S.picks.length} dipilih.`);
+  $('go').disabled = false; busy = false;
+  renderPicks(); $('c-pick').classList.remove('hide');
+  await prep();
+}
+
+function tile(e, extra) { return `<button class="pk ${extra || ''}" data-id="${e.id}"><img alt="" src="${thumb(e.id, 200)}" onerror="this.onerror=null;this.src='${thumbAlt(e.id, 200)}'"><small>${e.date ? fmtD(e.date) : 'Kita'}</small>${e.locked ? '<i>kunci</i>' : ''}</button>`; }
+let selId = '';
+function renderPicks() {
+  $('picks').innerHTML = S.picks.map(e => tile(e, e.id === selId ? 'sel' : '')).join('');
+  $('picks').querySelectorAll('.pk').forEach(b => b.onclick = () => openAlt(b.dataset.id));
+}
+function openAlt(id) {
+  selId = id; renderPicks();
+  const cur = S.picks.find(e => e.id === id); if (!cur) return;
+  const others = S.picks.filter(e => e !== cur);
+  const alts = S.good.filter(e => !S.picks.includes(e) && !others.some(x => dup(x, e))).sort((a, b) => b.score - a.score).slice(0, 18);
+  $('alt-h').classList.remove('hide'); $('alt').classList.remove('hide');
+  if (!alts.length) { $('alt-h').textContent = 'Nggak ada foto lain yang cocok.'; $('alt').innerHTML = ''; return; }
+  $('alt-h').textContent = 'Ganti sama foto ini:';
+  $('alt').innerHTML = alts.map(e => tile(e)).join('');
+  $('alt').querySelectorAll('.pk').forEach(b => b.onclick = async () => {
+    const n = alts.find(x => x.id === b.dataset.id); if (!n) return;
+    n.locked = true; S.picks[S.picks.indexOf(cur)] = n; cur.locked = false; sortPicks(S.picks);
+    selId = ''; $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); renderPicks(); await prep();
+  });
+}
+
+/* ═══ SIAPIN GAMBAR UKURAN VIDEO ═══ */
+async function prep() {
+  $('c-prev').classList.remove('hide'); $('rec').disabled = true; setSt('st2', 'Nyiapin foto…');
+  try { await document.fonts.load("700 40px Poppins"); } catch (e) {}
+  const out = await Promise.all(S.picks.map(e => loadImg(thumb(e.id, 900), thumbAlt(e.id, 900))));
+  IMGS = out.map((im, i) => im || null);
+  if (IMGS.some(x => !x)) {
+    const ok = S.picks.filter((e, i) => IMGS[i]);
+    if (!ok.length) { setSt('st2', 'Fotonya belum kebuka, coba lagi.'); return; }
+    S.picks = ok; IMGS = IMGS.filter(Boolean); renderPicks();
+  }
+  poster(); $('rec').disabled = false; setSt('st2', `Durasi sekitar ${Math.round(total())} detik · ${S.picks.length} foto`);
+}
+function poster() { draw($('cv').getContext('2d'), T_IN + .9); }
+
+/* ═══ ANIMASI ═══ */
+function drawCover(g, im, x, y, w, h, zoom, px, py) {
+  const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.drawImage(im, x + (w - dw) / 2 + (px || 0), y + (h - dh) / 2 + (py || 0), dw, dh); g.restore();
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function heart(g, x, y, s) { g.beginPath(); g.moveTo(x, y + s * .5); g.bezierCurveTo(x - s, y - s * .1, x - s * .55, y - s * .8, x, y - s * .35); g.bezierCurveTo(x + s * .55, y - s * .8, x + s, y - s * .1, x, y + s * .5); g.closePath(); }
+function fit(g, str, font, maxW, size) { do { g.font = font.replace('#', size); size -= 2; } while (g.measureText(str).width > maxW && size > 18); }
+function bg(g, t) {
+  const a = ACC[Math.floor(t / 1.6) % 4], gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#2a1218'); gr.addColorStop(1, '#4a1f2e'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(W * (.5 + .3 * Math.sin(t * .7)), H * (.35 + .1 * Math.cos(t * .5)), 20, W / 2, H / 2, 560);
+  rg.addColorStop(0, a + '55'); rg.addColorStop(1, a + '00'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 9; k++) { const x = (k * 97 + 40) % W, y = H + 40 - ((t * (22 + k * 4) + k * 131) % (H + 80)); g.globalAlpha = .13; g.fillStyle = '#fff'; heart(g, x, y, 8 + (k * 5) % 14); g.fill(); }
+  g.globalAlpha = 1;
+}
+function txt(g, s, x, y, font, color, align) { g.font = font; g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); }
+function captionOf(e) { return e.date ? fmtD(e.date) : ''; }
+function hk(e) { if (!e.date) return ''; const n = hariKe(e.date); return n >= 1 ? 'Hari ke-' + n : ''; }
+
+function scene(g, im, e, u, k) {
+  const acc = ACC[k % 4], z = u / SC, beat = Math.exp(-(((u * 1.25) % 1)) * 6) * .025;
+  const cap = captionOf(e), hari = hk(e);
+  g.save();
+  const lay = k % 4;
+  if (lay === 0) {
+    const p = E.back(cl(u / .55)), x = W / 2 + (1 - p) * -560, rot = (-14 + 11 * p) * Math.PI / 180 + Math.sin(u * 2) * .01, s = 1 + .03 * z + beat;
+    g.translate(x, H / 2 - 20); g.rotate(rot); g.scale(s, s);
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 36; g.shadowOffsetY = 14; g.fillStyle = '#fff'; rr(g, -215, -285, 430, 570, 10); g.fill(); g.shadowColor = 'transparent';
+    drawCover(g, im, -195, -265, 390, 420, 1.04 + .1 * z, 0, 0);
+    txt(g, cap || 'Kita', 0, 215, 'italic 600 30px ' + FONT, '#5b3a33');
+    g.fillStyle = acc; heart(g, 0, 250, 12); g.fill();
+  } else if (lay === 1) {
+    const r = E.out(cl(u / .6)) * Math.hypot(W, H) * .62;
+    g.save(); g.beginPath(); g.arc(W / 2, H / 2, r, 0, 7); g.clip();
+    drawCover(g, im, 0, 0, W, H, 1.05 + .12 * z + beat, -14 * z, 0);
+    const gr = g.createLinearGradient(0, H * .55, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.restore();
+    const p = E.out(cl((u - .35) / .5));
+    g.fillStyle = acc; g.fillRect(36, H - 190, 150 * p, 6);
+    g.save(); g.beginPath(); g.rect(0, H - 170, W, 90); g.clip();
+    txt(g, cap || 'Kita', 36, H - 100 + (1 - p) * 90, '700 40px ' + FONT, '#fff', 'left'); g.restore();
+    if (hari) txt(g, hari, 36, H - 56, '500 22px ' + FONT, acc, 'left');
+  } else if (lay === 2) {
+    for (let s = 0; s < 3; s++) {
+      const p = E.out(cl((u - s * .1) / .5)), yo = (1 - p) * (s % 2 ? H : -H), sw = W / 3;
+      g.save(); g.beginPath(); g.rect(s * sw, yo, sw + 1, H); g.clip();
+      g.translate(0, yo); drawCover(g, im, 0, 0, W, H, 1.06 + .08 * z + beat, 0, 0); g.restore();
+    }
+    const p = E.back(cl((u - .55) / .4));
+    g.save(); g.translate(40 + 120, 84); g.rotate(-6 * Math.PI / 180); g.scale(p, p); g.fillStyle = acc; rr(g, -120, -30, 240, 60, 14); g.fill();
+    txt(g, cap || 'Kita', 0, 10, '700 24px ' + FONT, '#2a1218'); g.restore();
+  } else {
+    const p = E.back(cl(u / .6)), rot = (7 * (1 - p)) * Math.PI / 180;
+    g.translate(W / 2, H / 2 - 30); g.save(); g.rotate(rot + .09); g.fillStyle = acc; g.translate((1 - p) * 120 + 18, 18); rr(g, -220, -350, 440, 700, 30); g.fill(); g.restore();
+    g.rotate(rot); const s = (.82 + .18 * p) * (1 + beat); g.scale(s, s);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = '#000'; rr(g, -220, -350, 440, 700, 30); g.fill(); g.restore();
+    g.save(); rr(g, -220, -350, 440, 700, 30); g.clip(); drawCover(g, im, -220, -350, 440, 700, 1.05 + .1 * z, 0, 0); g.restore();
+    const q = E.out(cl((u - .4) / .4));
+    g.globalAlpha = q; g.fillStyle = 'rgba(42,18,24,.82)'; rr(g, -190, 262 + (1 - q) * 30, 380, hari ? 74 : 56, 18); g.fill();
+    txt(g, hari || cap || 'Kita', 0, 292 + (1 - q) * 30 + (hari ? 4 : 8), '700 28px ' + FONT, acc);
+    if (hari && cap) txt(g, cap, 0, 318 + (1 - q) * 30, '400 16px ' + FONT, '#fff');
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+function intro(g, t) {
+  const title = ($('ttl').value || 'Razan & Dara').trim() || 'Razan & Dara', fade = 1 - cl((t - T_IN) / .4);
+  if (fade <= 0) return;
+  g.save(); g.globalAlpha = fade; g.translate(0, -E.io(cl((t - T_IN) / .4)) * 60);
+  fit(g, title, '700 #px ' + FONT, W - 70, 78); const font = g.font;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const full = g.measureText(title).width; let x = (W - full) / 2;
+  [...title].forEach((ch, i) => {
+    const p = E.back(cl((t - .15 - i * .05) / .45)), w = g.measureText(ch).width;
+    g.save(); g.globalAlpha = fade * cl(p * 2); g.translate(x + w / 2, H / 2 - 20 + (1 - p) * 70); g.scale(.6 + .4 * p, .6 + .4 * p);
+    g.font = font; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(ch, 0, 0); g.restore(); x += w;
+  });
+  const n = Math.round(hariKe() * E.out(cl((t - .5) / 1))), q = E.out(cl((t - .5) / .5));
+  g.globalAlpha = fade * q; txt(g, 'Hari ke-' + n, W / 2, H / 2 + 50, '500 30px ' + FONT, ACC[0]);
+  g.fillStyle = ACC[0]; g.fillRect(W / 2 - 60 * q, H / 2 + 76, 120 * q, 4);
+  g.restore();
+}
+function outro(g, t0) {
+  const u = t0, p = E.back(cl(u / .6)), pul = 1 + .06 * Math.sin(u * 7);
+  for (let k = 0; k < 18; k++) {
+    const a = k * 2.4, sp = 160 + (k * 37) % 190, d = E.out(cl(u / 1.4)), x = W / 2 + Math.cos(a) * sp * d, y = H / 2 - 120 + Math.sin(a) * sp * d - 40 * u;
+    g.globalAlpha = (1 - cl(u / 1.6)) * .9; g.fillStyle = ACC[k % 4]; heart(g, x, y, 8 + (k % 4) * 3); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = ACC[0]; heart(g, W / 2, H / 2 - 120, 70 * p * pul); g.fill();
+  const msg = ($('msg').value || 'Makin sayang tiap hari').trim(), words = msg.split(/\s+/), lines = [''];
+  g.font = '700 38px ' + FONT;
+  words.forEach(w => { const cur = lines[lines.length - 1], tryL = cur ? cur + ' ' + w : w; if (g.measureText(tryL).width > W - 90 && cur) lines.push(w); else lines[lines.length - 1] = tryL; });
+  lines.slice(0, 3).forEach((ln, i) => { const q = E.out(cl((u - .3 - i * .15) / .5)); g.globalAlpha = q; txt(g, ln, W / 2, H / 2 + 50 + i * 50 + (1 - q) * 30, '700 38px ' + FONT, '#fff'); });
+  const q2 = E.out(cl((u - .9) / .5)); g.globalAlpha = q2; txt(g, 'Hari ke-' + hariKe(), W / 2, H / 2 + 60 + Math.min(3, lines.length) * 50, '500 24px ' + FONT, ACC[1]);
+  g.globalAlpha = 1;
+}
+function draw(g, t) {
+  bg(g, t);
+  const n = Math.min(S.picks.length, IMGS.length);
+  for (let i = 0; i < n; i++) { const u = t - (T_IN + i * SC); if (u >= 0 && u < SC + .45) scene(g, IMGS[i], S.picks[i], u, i); }
+  if (t < T_IN + .4) intro(g, t);
+  const to = T_IN + n * SC; if (t >= to) outro(g, t - to);
+}
+
+/* ═══ PUTAR & REKAM ═══ */
+function mime() { if (!window.MediaRecorder) return ''; return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || ''; }
+function play(rec) {
+  if (busy) return; busy = true; cancelAnimationFrame(raf);
+  const cv = $('cv'), g = cv.getContext('2d'), D = T_IN + Math.min(S.picks.length, IMGS.length) * SC + T_OUT;
+  ['go', 'rec', 'view', 'shuf'].forEach(i => $(i).disabled = true);
+  let mr = null, chunks = [], track = null, wl = null;
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => wl = w).catch(() => {}); } catch (e) {}
+  if (rec) {
+    try {
+      const m = mime(), st = cv.captureStream(30); track = st.getVideoTracks()[0];
+      mr = new MediaRecorder(st, m ? { mimeType: m, videoBitsPerSecond: 5e6 } : { videoBitsPerSecond: 5e6 });
+      mr.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+      mr.onstop = () => { const type = (mr.mimeType || m || 'video/webm').split(';')[0], blob = new Blob(chunks, { type }); result(blob, type); };
+      mr.start(250);
+    } catch (e) { setSt('st2', 'HP ini belum bisa rekam dari browser. Coba pakai Chrome terbaru.'); fin(); return; }
+  }
+  const t0 = performance.now();
+  const f = now => {
+    const t = (now - t0) / 1000; draw(g, Math.min(t, D));
+    if (track && track.requestFrame) track.requestFrame();
+    setSt('st2', (rec ? 'Merekam… ' : 'Memutar… ') + Math.min(100, Math.round(t / D * 100)) + '%');
+    if (t < D + .15) raf = requestAnimationFrame(f); else { if (mr && mr.state !== 'inactive') mr.stop(); fin(); }
+  };
+  function fin() { busy = false; try { wl && wl.release(); } catch (e) {} ['go', 'rec', 'view', 'shuf'].forEach(i => $(i).disabled = false); if (!rec) { setSt('st2', 'Kalau udah pas, tekan Rekam & simpan.'); poster(); } }
+  raf = requestAnimationFrame(f);
+}
+let outBlob = null, outType = '';
+function result(blob, type) {
+  if (!blob.size) { setSt('st2', 'Rekamannya kosong, coba lagi ya.'); return; }
+  outBlob = blob; outType = type; if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob); const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  $('vid').src = lastUrl; $('save').href = lastUrl; $('save').download = 'video-kita.' + ext;
+  $('c-out').classList.remove('hide'); $('share').classList.toggle('hide', !(navigator.canShare && navigator.canShare({ files: [new File([blob], 'video-kita.' + ext, { type })] })));
+  setSt('st2', 'Beres. Videonya ada di bawah.'); $('c-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ═══ TOMBOL ═══ */
+$('dur').querySelectorAll('button').forEach(b => b.onclick = async () => {
+  if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  if (S.good.length) { pickAll(false); selId = ''; renderPicks(); $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); await prep(); }
+});
+$('go').onclick = start;
+$('shuf').onclick = async () => { if (busy) return; pickAll(true); selId = ''; $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); renderPicks(); await prep(); };
+$('view').onclick = () => { $('cv').scrollIntoView({ behavior: 'smooth', block: 'center' }); play(false); };
+$('rec').onclick = () => { $('c-out').classList.add('hide'); play(true); };
+$('share').onclick = async () => { try { const ext = outType.includes('mp4') ? 'mp4' : 'webm'; await navigator.share({ files: [new File([outBlob], 'video-kita.' + ext, { type: outType })], title: 'Video Kita' }); } catch (e) {} };
+['ttl', 'msg'].forEach(i => $(i).addEventListener('input', () => { if (IMGS.length && !busy) poster(); }));
+if (!readMem()) setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.');
+window.__vk = { draw: t => draw($('cv').getContext('2d'), t), total, S: () => S };
+})();
+</script>
+</body>
+</html>

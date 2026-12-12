@@ -7,7 +7,7 @@
     mood: { t: '🌈 Mood & Hati', tabs: [['kalender-mood', '😊', 'Mood'], ['jurnal-syukur', '🙏', 'Syukur'], ['buku-harian', '📔', 'Diary'], ['tidur-kita', '😴', 'Bobo'], ['tenangin-diri', '🌙', 'Tenang']] },
     rutin: { t: '✅ Rutinitas Bareng', tabs: [['kebiasaan-bareng', '✅', 'Habit'], ['ibadah-bareng', '🕌', 'Ibadah'], ['fokus-bareng', '📚', 'Fokus'], ['jaga-minum', '💧', 'Minum'], ['stretching', '🧘', 'Stretch']] },
     voucher: { t: '🎟️ Voucher Razan', tabs: [['voucher-harian', '🎟️', 'Harian'], ['hadiah-harian', '🎰', 'Gosok'], ['voucher-razan', '📒', 'Buku']] },
-    kenangan: { t: '📸 Kenangan Kita', tabs: [['memories', '📸', 'Foto'], ['timeline-kita', '🕰️', 'Timeline'], ['polaroid-wall', '🖼️', 'Polaroid'], ['peta-kenangan', '📍', 'Peta'], ['peta-bintang', '🌌', 'Bintang']] },
+    kenangan: { t: '📸 Kenangan Kita', tabs: [['memories', '📸', 'Foto'], ['timeline-kita', '🕰️', 'Timeline'], ['polaroid-wall', '🖼️', 'Polaroid'], ['video-kita', '🎬', 'Video'], ['peta-kenangan', '📍', 'Peta'], ['peta-bintang', '🌌', 'Bintang']] },
     musik: { t: '🎵 Musik & Suara', tabs: [['playlist-dara', '🎵', 'Playlist'], ['playlist-dara', '🎶', 'Kotak', 'kotakmusik'], ['radio-razan', '📻', 'Radio'], ['piano-mini', '🎹', 'Piano'], ['rekam-suara', '🎙️', 'Rekam']] },
     janji: { t: '🕊️ Janji & Baikan', tabs: [['kupon-maaf', '🎟️', 'Tiket Baikan'], ['janji-kita', '📜', 'Janji Kita'], ['check-in-bulanan', '🩺', 'Check-in']] },
     kenal: { t: '🫶 Kenal Kita', tabs: [['kuis-kita', '🪞', 'Kuis'], ['dna-hubungan', '🧬', 'DNA'], ['dna-hubungan', '🧮', 'Hitung', 'kalkulator'], ['kamus-kita', '📖', 'Kamus'], ['masa-depan', '🔭', 'Masa Depan']] },
