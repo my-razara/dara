@@ -84,7 +84,13 @@
   </div>
 
   <div class="card">
-    <h2>2 · Atur</h2>
+    <h2>2 · Gaya</h2>
+    <div class="seg s3" id="pre"><button data-p="estetik" class="on">Estetik</button><button data-p="replay">Replay</button><button data-p="koleksi">Koleksi</button></div>
+    <p class="note" id="pdesc"></p>
+  </div>
+
+  <div class="card">
+    <h2>3 · Atur</h2>
     <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
     <label>Kualitas video</label>
     <div class="seg" id="qual" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-q="2" class="on">HD 1080p</button><button data-q="1">Hemat 540p</button></div>
@@ -110,7 +116,7 @@
   </div>
 
   <div class="card hide" id="c-prev">
-    <h2>3 · Hasil</h2>
+    <h2>4 · Hasil</h2>
     <div class="stage"><canvas id="cv" width="540" height="960"></canvas></div>
     <div class="row2"><button class="btn ghost" id="view">Lihat dulu</button><button class="btn" id="rec">Bikin video</button></div>
     <div class="bar hide" id="bar"><b></b></div>
@@ -210,7 +216,7 @@ async function prep() {
 }
 
 /* ═══ LAGU & KETUKAN ═══ */
-function fitFallback() { BD = 60 / 86 * MUL; BEATS = []; for (let t = 0; t <= DUR + BD * 2; t += BD) BEATS.push(t); }
+function fitFallback() { BD = 60 / P().bpm * MUL; BEATS = []; for (let t = 0; t <= DUR + BD * 2; t += BD) BEATS.push(t); }
 async function loadSong(file, nm) {
   if (!file) { SONG = null; $('tune').classList.add('hide'); setSt('songst', ''); if (IMGS.length) { buildPlan(); poster(); } return; }
   setSt('songst', 'Baca lagu…');
@@ -248,15 +254,13 @@ function fitSong() {
   setSt('songst', `Ketukan ±${Math.round(SONG.bpm)} bpm · dipakai mulai ${mm}:${String(ss).padStart(2, '0')}`);
 }
 function buildPlan() {
-  fitSong();
+  fitSong(); const C = P();
   const D = SONG ? SONG.D : DUR; let tb = 0; while (BEATS[tb + 1] <= D + 1e-6) tb++;
-  const LEN = { chat: 3, counter: 3, disc: 2, discface: 2, bars: 2, post: 3, status: 2, story: 2, library: 3 };
-  const cyc = ['counter', 'disc', 'discface', 'bars', 'post', 'status', 'story', 'library'];
-  const seq = [['chat', 3]]; let b = 3, ci = 0;
-  while (b + 4 < tb) { const ty = cyc[ci++ % cyc.length], len = Math.min(LEN[ty], tb - 4 - b); if (len < 1) break; seq.push([ty, len]); b += len; }
-  seq.push(['end', Math.max(2, tb - b)]);
+  const seq = [C.first.slice()]; let b = C.first[1], ci = 0;
+  while (b + C.reserve < tb) { const ty = C.cyc[ci++ % C.cyc.length], len = Math.min(C.LEN[ty], tb - C.reserve - b); if (len < 1) break; seq.push([ty, len]); b += len; }
+  seq.push([C.endTy, Math.max(2, tb - b)]);
   PLAN = []; let bi = 0, pc = 0, ly0 = 0; const n = Math.max(1, S.picks.length);
-  seq.forEach(([ty, len], k) => { PLAN.push({ ty, k, b0: bi, b1: bi + len, t0: BEATS[bi], t1: BEATS[bi + len], a: pc % n, ly: ly0 }); ly0 += CONS[ty]; bi += len; if (!['disc', 'chat', 'status', 'library'].includes(ty)) pc++; });
+  seq.forEach(([ty, len], k) => { PLAN.push({ ty, k, b0: bi, b1: bi + len, t0: BEATS[bi], t1: BEATS[bi + len], a: pc % n, ly: ly0 }); ly0 += C.CONS[ty]; bi += len; if (!C.nopc.includes(ty)) pc++; });
   PLAN.total = BEATS[bi]; PLAN.D = D;
 }
 function poster() { if (!PLAN.length) buildPlan(); const s = PLAN[1] || PLAN[0]; draw($('cv').getContext('2d'), s.t0 + (s.t1 - s.t0) * .6); }
@@ -264,7 +268,7 @@ const idb = () => new Promise((res, rej) => { const r = indexedDB.open('vk', 1);
 async function dbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('s').objectStore('s').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
 async function dbSet(k, v) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').put(v, k); } catch (e) {} }
 async function dbDel(k) { try { const d = await idb(); d.transaction('s', 'readwrite').objectStore('s').delete(k); } catch (e) {} }
-function saveSet() { try { localStorage.setItem('vk-set', JSON.stringify({ off: OFF, mul: MUL })); } catch (e) {} }
+function saveSet() { try { localStorage.setItem('vk-set' + sfx(), JSON.stringify({ off: OFF, mul: MUL })); } catch (e) {} }
 function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(OFF * 1000) + ' ms'; }
 
 /* ═══ GAMBAR ═══ */
@@ -394,15 +398,107 @@ const SC_ = {
     const f = cl((X.u - (X.d - BD)) / (BD * .6)); if (f > 0) { g.fillStyle = 'rgba(0,0,0,' + f + ')'; g.fillRect(0, 0, W, H); }
   }
 };
+/* ═══ PRESET: REPLAY (hitam, bintang merah, lirik kata demi kata) ═══ */
+const REDK = '#a11217';
+function star(g, x, y, r, rot, col) { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(r * .1, -r * .1, r, 0); g.quadraticCurveTo(r * .1, r * .1, 0, r); g.quadraticCurveTo(-r * .1, r * .1, -r, 0); g.quadraticCurveTo(-r * .1, -r * .1, 0, -r); g.fill(); g.restore(); }
+function stars(g, X, big) { const e = E.back(cl(X.u / .5)), k = big ? 1 : .55, pu = 1 + X.pulse * .08; star(g, 150, 330, 130 * e * pu * k, X.u * .25, REDK); star(g, 420, 700, 100 * e * pu * k, -X.u * .3, '#b3141a'); star(g, 360, 560, 42 * e * k, X.u * .4, '#c81c22'); }
+function wrapL(g, text, font, maxW, maxL) { g.font = font; const w = text.split(/\s+/).filter(Boolean), out = ['']; w.forEach(x => { const cur = out[out.length - 1], t = cur ? cur + ' ' + x : x; if (g.measureText(t).width > maxW && cur) out.push(x); else out[out.length - 1] = t; }); return out.slice(0, maxL); }
+const SCR = {
+  kinetic(g, X) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); stars(g, X, true);
+    const t = LY(X.s, 0); if (!t) return; const w = t.split(/\s+/).filter(Boolean); g.font = '700 46px ' + FONT;
+    let lines = [w]; if (g.measureText(t).width > W - 60) { const m = Math.ceil(w.length / 2); lines = [w.slice(0, m), w.slice(m)]; }
+    const total = w.length, lh = 66, y0 = H / 2 - (lines.length - 1) * lh / 2 + 16; let idx = 0;
+    lines.forEach((ln, li) => {
+      const str = ln.join(' '); g.font = '700 46px ' + FONT; const k = Math.min(1, (W - 60) / g.measureText(str).width), font = '700 ' + Math.round(46 * k) + 'px ' + FONT; g.font = font;
+      const sp = g.measureText(' ').width; let x = (W - g.measureText(str).width) / 2;
+      ln.forEach(word => {
+        const gi = idx++, ti = gi / total * .65 * X.d, q = E.back(cl((X.u - ti) / .25)), ww = g.measureText(word).width, hi = gi >= total - 2;
+        if (q > 0) { g.save(); g.translate(x + ww / 2, y0 + li * lh); g.scale(q, q); if (hi) { const hp = E.out(cl((X.u - .7 * X.d) / .25)); g.fillStyle = REDK; g.fillRect(-ww / 2 - 8, -42, (ww + 16) * hp, 60); } g.fillStyle = hi ? '#fff' : (gi % 3 === 1 ? '#b8b8b8' : '#fff'); g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(word, 0, 0); g.restore(); }
+        x += ww + sp;
+      });
+    });
+  },
+  bubbles(g, X) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const s = X.s, dy = -40 * E.out(X.p);
+    txt(g, 'Balas', W - 40, 300 + dy, '400 15px ' + FONT, '#6b6b70', 'right');
+    [[0, true], [1, false]].forEach(([i, mine]) => {
+      const t = LY(s, i); if (!t) return; const q = E.back(cl((X.u - .12 - i * X.d * .3) / .35)); if (q <= 0) return;
+      g.font = '500 28px ' + FONT; const w = Math.min(W - 150, g.measureText(t).width + 50), x = mine ? W - 30 - w : 90, y = 320 + i * 100 + dy;
+      g.save(); g.translate(mine ? x + w : x, y + 60); g.scale(q, q); g.translate(mine ? -(x + w) : -x, -(y + 60));
+      g.fillStyle = mine ? '#1f5fd6' : '#26262a'; rr(g, x, y, w, 60, 30); g.fill(); txt(g, t, x + w / 2, y + 39, '500 28px ' + FONT, '#fff', 'center', w - 30);
+      if (!mine) circ(g, PH(s.a), 50, y + 34, 24, 1.2); g.restore();
+    });
+    txt(g, '07.54', W / 2, 560 + dy, '400 14px ' + FONT, '#6b6b70');
+  },
+  tweet(g, X) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); stars(g, X, false); const s = X.s, p = E.back(cl(X.u / .5));
+    g.save(); g.translate(W / 2, H / 2 + (1 - p) * 420); g.rotate((1 - p) * .1 + Math.sin(X.u * 1.5) * .006); const sc = 1 + X.pulse * .01; g.scale(sc, sc);
+    const cw = W - 48, ch = 650, x = -cw / 2, y = -ch / 2; g.fillStyle = '#16181c'; rr(g, x, y, cw, ch, 28); g.fill(); g.strokeStyle = '#2f3336'; g.lineWidth = 2; g.stroke();
+    circ(g, PH(s.a + 1), x + 52, y + 56, 28, 1.2); bar(g, x + 96, y + 42, 120, 14, '#3a3d41'); bar(g, x + 96, y + 66, 80, 10, '#2a2d31');
+    wrapL(g, LY(s, 0), '500 28px ' + FONT, cw - 48, 3).forEach((ln, i) => txt(g, ln, x + 24, y + 134 + i * 38, '500 28px ' + FONT, '#fff', 'left'));
+    g.save(); rr(g, x + 24, y + 270, cw - 48, 300, 20); g.clip(); cover(g, PH(s.a), x + 24, y + 270, cw - 48, 300, 1.05 + .06 * X.p, 0, 0); g.restore();
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#3a3d41'; g.beginPath(); g.arc(x + 44 + i * 100, y + ch - 36, 9, 0, 7); g.fill(); bar(g, x + 62 + i * 100, y + ch - 41, 28, 10, '#2a2d31'); }
+    g.restore();
+  },
+  photo(g, X) {
+    const s = X.s; cover(g, PH(s.a), 0, 0, W, H, 1.04 + .1 * X.p + X.pulse * .01, 0, 0); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, H); stars(g, X, false);
+    const L = wrapL(g, LY(s, 0), '700 34px ' + FONT, W - 80, 2); if (!L.length) return;
+    let mw = 0; L.forEach(l => { mw = Math.max(mw, g.measureText(l).width); }); const hp = E.out(cl((X.u - .15) / .3)), y0 = H - 190 - (L.length - 1) * 46;
+    g.fillStyle = REDK; g.fillRect(W / 2 - mw / 2 - 14, y0 - 40, (mw + 28) * hp, L.length * 46 + 14);
+    L.forEach((l, i) => txt(g, l, W / 2, y0 + i * 46, '700 34px ' + FONT, '#fff'));
+  }
+};
+
+/* ═══ PRESET: KOLEKSI (foto berbingkai, latar krem berbayang daun) ═══ */
+function leafBg(g, t) {
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#e6decd'); gr.addColorStop(1, '#cdc4b0'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(W * .2, H * .15, 10, W * .2, H * .15, 640); rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  const P0 = [W + 20, -20], P1 = [W * .8, H * .1], P2 = [W * .55, H * .12], P3 = [W * .3, H * .3], B = f => [0, 1].map(i => Math.pow(1 - f, 3) * P0[i] + 3 * Math.pow(1 - f, 2) * f * P1[i] + 3 * (1 - f) * f * f * P2[i] + f * f * f * P3[i]);
+  g.save(); g.globalAlpha = .2; g.strokeStyle = '#2c3a20'; g.fillStyle = '#2c3a20'; g.lineWidth = 5; g.beginPath(); g.moveTo(P0[0], P0[1]); g.bezierCurveTo(P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]); g.stroke();
+  for (let i = 0; i < 18; i++) { const f = i / 17, p = B(f), q = B(Math.min(1, f + .02)), a = Math.atan2(q[1] - p[1], q[0] - p[0]) + (i % 2 ? 1.1 : -1.1) + Math.sin(t * .8 + i) * .06; g.save(); g.translate(p[0], p[1]); g.rotate(a); g.beginPath(); g.ellipse(34, 0, 40, 14, 0, 0, 7); g.fill(); g.restore(); }
+  g.restore();
+}
+function frame(g, im, cx, cy, w, h, rot, sc) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = '#f6f3ec'; rr(g, -w / 2, -h / 2, w, h, 4); g.fill(); g.shadowColor = 'transparent';
+  cover(g, im, -w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 1.06, 0, 0); g.restore();
+}
+function subK(g, X) { const t = LY(X.s, 0); if (!t) return; g.globalAlpha = E.out(cl((X.u - .2) / .4)); txt(g, '“' + t + '”', W / 2, H - 50, 'italic 600 24px Georgia,serif', '#4a4338', 'center', W - 60); g.globalAlpha = 1; }
+const SCK = {
+  collage(g, X) {
+    leafBg(g, X.s.t0 + X.u); const a = X.s.a, POS = [[135, 285, 200, 260, -.07, -1, 0], [395, 235, 190, 240, .08, 1, 0], [150, 590, 180, 230, .05, -1, 0], [400, 560, 200, 260, -.08, 1, 0], [270, 780, 230, 170, .03, 0, 1]];
+    POS.forEach(([cx, cy, w, h, r, dx, dy], i) => { const q = E.out(cl((X.u - i * .1) / .55)), f = Math.sin(X.u * 2 + i) * 4, pop = 1 + (X.beatN % 5 === i ? X.pulse * .05 : 0); frame(g, PH(a + i), cx + dx * 600 * (1 - q), cy + dy * 700 * (1 - q) + f, w, h, r + (1 - q) * .3, pop); });
+    subK(g, X);
+  },
+  single(g, X) {
+    leafBg(g, X.s.t0 + X.u); const a = X.s.a, q = E.back(cl(X.u / .6)), pop = 1 + X.pulse * .015;
+    frame(g, PH(a + 1), W / 2 + 80, 360, 230, 300, .1 * q, .9 + .1 * q); frame(g, PH(a), W / 2 - 20, 440, 340, 470, .12 * (1 - q) - .03, (.82 + .18 * q) * pop); subK(g, X);
+  },
+  strip(g, X) {
+    leafBg(g, X.s.t0 + X.u); const a = X.s.a;
+    [[100, 380, 800], [270, 470, 1000], [440, 380, 1200]].forEach(([cx, cy, off], i) => { const q = E.out(cl((X.u - i * .1) / .6)); frame(g, PH(a + i), cx, cy + (1 - q) * off - X.u * 8 * (i + 1) / 3, 150, 380, (i - 1) * .04, 1 + (X.beatN % 3 === i ? X.pulse * .04 : 0)); });
+    subK(g, X);
+  }
+};
+
+/* ═══ DAFTAR PRESET ═══ */
+const PRESETS = {
+  estetik: { name: 'Estetik', desc: 'Chat, angka berjalan, piringan, kartu post, layar status dan galeri. Ditutup foto hitam-putih.', bpm: 86, first: ['chat', 3], cyc: ['counter', 'disc', 'discface', 'bars', 'post', 'status', 'story', 'library'], LEN: { chat: 3, counter: 3, disc: 2, discface: 2, bars: 2, post: 3, status: 2, story: 2, library: 3 }, CONS, endTy: 'end', reserve: 4, nopc: ['disc', 'chat', 'status', 'library'], diff: ['library', 'post'], flash: .6, sc: SC_ },
+  replay: { name: 'Replay', desc: 'Latar hitam dengan bintang merah, lirik muncul kata demi kata, chat gelap, dan kartu post.', bpm: 90, first: ['kinetic', 4], cyc: ['bubbles', 'tweet', 'photo', 'kinetic', 'tweet', 'photo'], LEN: { kinetic: 3, bubbles: 3, tweet: 3, photo: 2 }, CONS: { kinetic: 1, bubbles: 2, tweet: 1, photo: 1 }, endTy: 'photo', reserve: 3, nopc: ['kinetic'], diff: [], flash: .35, fade: '#000', sc: SCR },
+  koleksi: { name: 'Koleksi', desc: 'Foto berbingkai melayang di latar krem berbayang daun, dengan subtitle lirik kecil di bawah.', bpm: 80, first: ['collage', 4], cyc: ['single', 'strip', 'collage', 'single', 'strip'], LEN: { collage: 4, single: 2, strip: 3 }, CONS: { collage: 1, single: 1, strip: 1 }, endTy: 'collage', reserve: 4, nopc: [], diff: [], flash: 0, fade: '#e6dfd0', sc: SCK }
+};
+let PID = 'estetik';
+const P = () => PRESETS[PID], sfx = () => PID === 'estetik' ? '' : ':' + PID;
 function sceneAt(t) { for (let i = PLAN.length - 1; i >= 0; i--) if (t >= PLAN[i].t0) return PLAN[i]; return PLAN[0]; }
 function draw(g, t) {
   if (!PLAN.length) buildPlan();
   t = Math.max(0, Math.min(t, PLAN.total - .001)); const s = sceneAt(t), u = t - s.t0, d = s.t1 - s.t0;
   let bi = s.b0; while (bi + 1 < s.b1 && t >= BEATS[bi + 1]) bi++; const bf = cl((t - BEATS[bi]) / (BEATS[bi + 1] - BEATS[bi]));
   const X = { u, d, p: cl(u / d), bf, pulse: Math.exp(-bf * 5), beatN: bi - s.b0, s };
-  g.save(); SC_[s.ty](g, X); g.restore();
+  const C = P(); g.save(); C.sc[s.ty](g, X); g.restore();
   const fa = Math.max(0, 1 - u / .13);
-  if (fa > 0 && s.k > 0) { g.save(); g.globalAlpha = fa * .6; if (s.ty === 'library' || s.ty === 'post') g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+  if (fa > 0 && s.k > 0 && C.flash) { g.save(); g.globalAlpha = fa * C.flash; if (C.diff.includes(s.ty)) g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+  if (C.fade && s.k === PLAN.length - 1) { const f = cl((u - (d - BD)) / (BD * .6)); if (f > 0) { g.fillStyle = C.fade; g.globalAlpha = f; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } }
 }
 
 
@@ -498,8 +594,8 @@ function result(blob, type) {
 $('dur').querySelectorAll('button').forEach(b => b.onclick = () => { if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); marks(); if (IMGS.length) { buildPlan(); poster(); setSt('st2', `Durasi ${Math.round(PLAN.total)} detik · ${S.picks.length} foto`); } });
 $('qual').querySelectorAll('button').forEach(b => b.onclick = () => { QS = +b.dataset.q; $('qual').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('mul').querySelectorAll('button').forEach(b => b.onclick = () => { MUL = +b.dataset.m; saveSet(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (IMGS.length) { buildPlan(); poster(); } });
-$('song').onchange = async e => { const f = e.target.files[0]; if (!f) return loadSong(null); const prev = await dbGet('song'); if (prev && prev.name !== f.name) { $('lyr').value = ''; $('lstart').value = '1'; $('sstart').value = ''; saveLy(); } OFF = 0; MUL = 1; updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === '1')); await loadSong(f); if (SONG) { dbSet('song', { blob: f, name: f.name }); saveSet(); } };
-$('songdel').onclick = async () => { await dbDel('song'); try { localStorage.removeItem('vk-set'); } catch (e) {} $('song').value = ''; loadSong(null); };
+$('song').onchange = async e => { const f = e.target.files[0]; if (!f) return loadSong(null); const prev = await dbGet('song' + sfx()); if (prev && prev.name !== f.name) { $('lyr').value = ''; $('lstart').value = '1'; $('sstart').value = ''; saveLy(); } OFF = 0; MUL = 1; updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === '1')); await loadSong(f); if (SONG) { dbSet('song' + sfx(), { blob: f, name: f.name }); saveSet(); } };
+$('songdel').onclick = async () => { await dbDel('song' + sfx()); try { localStorage.removeItem('vk-set' + sfx()); } catch (e) {} $('song').value = ''; loadSong(null); };
 $('offm').onclick = () => { OFF = Math.max(-.4, OFF - .02); updOff(); saveSet(); if (IMGS.length) poster(); };
 $('offp').onclick = () => { OFF = Math.min(.4, OFF + .02); updOff(); saveSet(); if (IMGS.length) poster(); };
 $('clk').onclick = clicks;
@@ -508,15 +604,28 @@ $('clr').onclick = () => { picked = []; saveP(); marks(); clearTimeout(tmPrep); 
 $('view').onclick = () => { $('cv').scrollIntoView({ behavior: 'smooth', block: 'center' }); play(); };
 $('rec').onclick = () => { if (window.VideoEncoder && window.Mp4Muxer && window.AudioEncoder !== undefined) render(); else setSt('st2', 'Browser HP ini belum bisa bikin video. Buka pakai Chrome terbaru.'); };
 $('share').onclick = async () => { try { await navigator.share({ files: [new File([outBlob], 'video-kita.mp4', { type: outType })], title: 'Video Kita' }); } catch (e) {} };
-const saveLy = () => { try { localStorage.setItem('vk-lyr', JSON.stringify({ l: $('lyr').value, s: $('lstart').value, t: $('sstart').value })); } catch (e) {} };
-try { const z = JSON.parse(localStorage.getItem('vk-lyr')); if (z) { $('lyr').value = z.l || ''; $('lstart').value = z.s || '1'; $('sstart').value = z.t || ''; } } catch (e) {}
+const saveLy = () => { try { localStorage.setItem('vk-lyr' + sfx(), JSON.stringify({ l: $('lyr').value, s: $('lstart').value, t: $('sstart').value })); } catch (e) {} };
 let tmL = 0; ['lyr', 'lstart'].forEach(i => $(i).addEventListener('input', () => { saveLy(); clearTimeout(tmL); tmL = setTimeout(() => { if (IMGS.length && !busy) { buildPlan(); poster(); } }, 200); }));
 $('sstart').addEventListener('change', () => { saveLy(); if (SONG) SONG.fit = null; if (IMGS.length && !busy) { buildPlan(); poster(); } });
 loadAlbums();
 try { picked = (JSON.parse(localStorage.getItem(KEY)) || []).filter(e => e && e.id).slice(0, MAXP); } catch (e) { picked = []; }
 if (!ALB.length) { $('grid').innerHTML = ''; setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.'); picked = []; } else { renderAlbs(); renderGrid(); }
 marks(); if (picked.length >= MINP) prep();
-(async () => { const r = await dbGet('song'); if (!r || !r.blob) return; try { const st = JSON.parse(localStorage.getItem('vk-set')) || {}; OFF = +st.off || 0; MUL = [.5, 1, 2].includes(+st.mul) ? +st.mul : 1; } catch (e) {} updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.m === MUL)); await loadSong(r.blob, r.name); $('songsv').textContent = 'Lagu tersimpan di HP ini: ' + (r.name || ''); })();
+async function applyPreset(id) {
+  if (busy) return; PID = PRESETS[id] ? id : 'estetik'; try { localStorage.setItem('vk-pid', PID); } catch (e) {}
+  $('pre').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === PID)); $('pdesc').textContent = P().desc;
+  let z = null; try { z = JSON.parse(localStorage.getItem('vk-lyr' + sfx())); } catch (e) {}
+  $('lyr').value = (z && z.l) || ''; $('lstart').value = (z && z.s) || '1'; $('sstart').value = (z && z.t) || '';
+  let st = {}; try { st = JSON.parse(localStorage.getItem('vk-set' + sfx())) || {}; } catch (e) {}
+  OFF = +st.off || 0; MUL = [.5, 1, 2].includes(+st.mul) ? +st.mul : 1; updOff(); $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.m === MUL));
+  SONG = null; $('tune').classList.add('hide'); setSt('songst', ''); $('song').value = '';
+  const r = await dbGet('song' + sfx());
+  if (r && r.blob) { await loadSong(r.blob, r.name); $('songsv').textContent = 'Lagu tersimpan di HP ini: ' + (r.name || ''); }
+  else if (IMGS.length) { buildPlan(); poster(); }
+}
+$('pre').querySelectorAll('button').forEach(b => b.onclick = () => applyPreset(b.dataset.p));
+try { const sp = localStorage.getItem('vk-pid'); if (PRESETS[sp]) PID = sp; } catch (e) {}
+applyPreset(PID);
 window.__vk = { draw: t => draw($('cv').getContext('2d'), t), S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start }, toggle };
 })();
 </script>
