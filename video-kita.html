@@ -260,7 +260,7 @@ function buildPlan() {
   while (b + C.reserve < tb) { const ty = C.cyc[ci++ % C.cyc.length], len = Math.min(C.LEN[ty], tb - C.reserve - b); if (len < 1) break; seq.push([ty, len]); b += len; }
   seq.push([C.endTy, Math.max(2, tb - b)]);
   PLAN = []; let bi = 0, pc = 0, ly0 = 0; const n = Math.max(1, S.picks.length);
-  seq.forEach(([ty, len], k) => { PLAN.push({ ty, k, b0: bi, b1: bi + len, t0: BEATS[bi], t1: BEATS[bi + len], a: pc % n, ly: ly0 }); ly0 += C.CONS[ty]; bi += len; if (!C.nopc.includes(ty)) pc++; });
+  seq.forEach(([ty, len], k) => { const say = !!(C.say[ty]) && (ty !== C.endTy || k === seq.length - 1) && !(C.say[ty] === 2); PLAN.push({ ty, k, b0: bi, b1: bi + len, t0: BEATS[bi], t1: BEATS[bi + len], a: pc % n, ly: ly0, say }); if (say) ly0 += C.CONS[ty]; bi += len; if (!C.nopc.includes(ty)) pc++; });
   PLAN.total = BEATS[bi]; PLAN.D = D;
 }
 function poster() { if (!PLAN.length) buildPlan(); const s = PLAN[1] || PLAN[0]; draw($('cv').getContext('2d'), s.t0 + (s.t1 - s.t0) * .6); }
@@ -275,7 +275,7 @@ function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(O
 const PH = i => IMGS[((i % IMGS.length) + IMGS.length) % IMGS.length], PE = i => S.picks[((i % S.picks.length) + S.picks.length) % S.picks.length];
 const lyr = () => (($('lyr').value || '').split('\n').map(x => x.trim()).filter(Boolean));
 const LSTART = () => Math.max(0, (parseInt($('lstart').value, 10) || 1) - 1);
-const LY = (s, i) => { const L = lyr(); return L.length ? L[(LSTART() + s.ly + i) % L.length] : ''; };
+const LY = (s, i) => { const L = lyr(); return L.length && s.say ? L[(LSTART() + s.ly + i) % L.length] : ''; };
 const CONS = { chat: 3, counter: 1, disc: 1, discface: 2, bars: 1, post: 1, status: 1, story: 1, library: 2, end: 2 };
 function cover(g, im, x, y, w, h, zoom, px, py) {
   const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
@@ -483,9 +483,9 @@ const SCK = {
 
 /* ═══ DAFTAR PRESET ═══ */
 const PRESETS = {
-  estetik: { name: 'Estetik', desc: 'Chat, angka berjalan, piringan, kartu post, layar status dan galeri. Ditutup foto hitam-putih.', bpm: 86, first: ['chat', 3], cyc: ['counter', 'disc', 'discface', 'bars', 'post', 'status', 'story', 'library'], LEN: { chat: 3, counter: 3, disc: 2, discface: 2, bars: 2, post: 3, status: 2, story: 2, library: 3 }, CONS, endTy: 'end', reserve: 4, nopc: ['disc', 'chat', 'status', 'library'], diff: ['library', 'post'], flash: .6, sc: SC_ },
-  replay: { name: 'Replay', desc: 'Latar hitam dengan bintang merah, lirik muncul kata demi kata, chat gelap, dan kartu post.', bpm: 90, first: ['kinetic', 4], cyc: ['bubbles', 'tweet', 'photo', 'kinetic', 'tweet', 'photo'], LEN: { kinetic: 3, bubbles: 3, tweet: 3, photo: 2 }, CONS: { kinetic: 1, bubbles: 2, tweet: 1, photo: 1 }, endTy: 'photo', reserve: 3, nopc: ['kinetic'], diff: [], flash: .35, fade: '#000', sc: SCR },
-  koleksi: { name: 'Koleksi', desc: 'Foto berbingkai melayang di latar krem berbayang daun, dengan subtitle lirik kecil di bawah.', bpm: 80, first: ['collage', 4], cyc: ['single', 'strip', 'collage', 'single', 'strip'], LEN: { collage: 4, single: 2, strip: 3 }, CONS: { collage: 1, single: 1, strip: 1 }, endTy: 'collage', reserve: 4, nopc: [], diff: [], flash: 0, fade: '#e6dfd0', sc: SCK }
+  estetik: { name: 'Estetik', desc: 'Chat, angka berjalan, piringan, kartu post, layar status dan galeri. Ditutup foto hitam-putih.', bpm: 86, first: ['chat', 3], cyc: ['counter', 'disc', 'discface', 'bars', 'post', 'status', 'story', 'library'], LEN: { chat: 3, counter: 3, disc: 2, discface: 2, bars: 2, post: 3, status: 2, story: 2, library: 3 }, CONS, endTy: 'end', reserve: 4, say: { chat: 1, counter: 0, disc: 1, discface: 1, bars: 0, post: 0, status: 0, story: 1, library: 0, end: 1 }, song: 'Somebody To You (The Vamps)', nopc: ['disc', 'chat', 'status', 'library'], diff: ['library', 'post'], flash: .6, sc: SC_ },
+  replay: { name: 'Replay', desc: 'Latar hitam dengan bintang merah, lirik muncul kata demi kata, chat gelap, dan kartu post.', bpm: 90, first: ['kinetic', 4], cyc: ['bubbles', 'tweet', 'photo', 'kinetic', 'tweet', 'photo'], LEN: { kinetic: 3, bubbles: 3, tweet: 3, photo: 2 }, CONS: { kinetic: 1, bubbles: 2, tweet: 1, photo: 1 }, endTy: 'photo', reserve: 3, say: { kinetic: 1, bubbles: 1, tweet: 0, photo: 1 }, song: 'Replay (Iyaz), liriknya dari bagian reff', nopc: ['kinetic'], diff: [], flash: .35, fade: '#000', sc: SCR },
+  koleksi: { name: 'Koleksi', desc: 'Foto berbingkai melayang di latar krem berbayang daun, dengan subtitle lirik kecil di bawah.', bpm: 80, first: ['collage', 4], cyc: ['single', 'strip', 'collage', 'single', 'strip'], LEN: { collage: 4, single: 2, strip: 3 }, CONS: { collage: 1, single: 1, strip: 1 }, endTy: 'collage', reserve: 4, say: { collage: 0, single: 1, strip: 0 }, song: 'belum diketahui (lu tahu lagunya?)', nopc: [], diff: [], flash: 0, fade: '#e6dfd0', sc: SCK }
 };
 let PID = 'estetik';
 const P = () => PRESETS[PID], sfx = () => PID === 'estetik' ? '' : ':' + PID;
@@ -613,7 +613,7 @@ if (!ALB.length) { $('grid').innerHTML = ''; setSt('st1', 'Foto belum kebaca di 
 marks(); if (picked.length >= MINP) prep();
 async function applyPreset(id) {
   if (busy) return; PID = PRESETS[id] ? id : 'estetik'; try { localStorage.setItem('vk-pid', PID); } catch (e) {}
-  $('pre').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === PID)); $('pdesc').textContent = P().desc;
+  $('pre').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === PID)); $('pdesc').textContent = P().desc + ' Lagu yang cocok: ' + P().song + '.';
   let z = null; try { z = JSON.parse(localStorage.getItem('vk-lyr' + sfx())); } catch (e) {}
   $('lyr').value = (z && z.l) || ''; $('lstart').value = (z && z.s) || '1'; $('sstart').value = (z && z.t) || '';
   let st = {}; try { st = JSON.parse(localStorage.getItem('vk-set' + sfx())) || {}; } catch (e) {}
