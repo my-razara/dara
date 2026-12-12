@@ -43,6 +43,25 @@
   video { width:100%; max-width:270px; aspect-ratio:9/16; border-radius:16px; background:#000; display:block; margin:0 auto; }
   .note { font-size:11px; color:var(--muted); line-height:1.6; margin-top:.6rem; text-align:center; }
   .hide { display:none !important; }
+  .albs { display:flex; gap:.35rem; overflow-x:auto; padding-bottom:.5rem; scrollbar-width:none; }
+  .albs::-webkit-scrollbar { display:none; }
+  .albs button { flex:0 0 auto; font:inherit; font-size:11px; padding:.32rem .75rem; border:1px solid var(--blush); background:var(--cream); color:var(--muted); border-radius:50px; cursor:pointer; white-space:nowrap; }
+  .albs button.on { background:var(--rose); border-color:var(--rose); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:.35rem; max-height:340px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .pg { position:relative; aspect-ratio:3/4; border-radius:10px; overflow:hidden; border:2px solid transparent; background:var(--warm); padding:0; cursor:pointer; }
+  .pg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pg.on { border-color:var(--rose); }
+  .pg i, .sl i { position:absolute; top:3px; right:3px; font-style:normal; font-size:10px; font-weight:600; background:var(--rose); color:#fff; border-radius:50px; min-width:18px; text-align:center; line-height:18px; padding:0 .25rem; }
+  .sel { display:flex; gap:.35rem; overflow-x:auto; padding:.1rem 0 .5rem; scrollbar-width:none; min-height:3.2rem; }
+  .sel::-webkit-scrollbar { display:none; }
+  .sl { position:relative; flex:0 0 46px; height:62px; border-radius:8px; overflow:hidden; border:0; padding:0; background:var(--warm); cursor:pointer; }
+  .sl img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cnt { font-size:11.5px; color:var(--muted); margin:.1rem 0 .5rem; line-height:1.5; }
+  .seg.s3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .nud { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.35rem; align-items:center; }
+  .nud button { font:inherit; font-size:11.5px; padding:.45rem .2rem; border:1px solid var(--blush); background:var(--cream); color:var(--muted); border-radius:12px; cursor:pointer; min-width:0; }
+  .nud span { font-size:11.5px; color:var(--ink); min-width:3.4rem; text-align:center; }
+
   .bar { height:5px; border-radius:5px; background:var(--warm); overflow:hidden; margin-top:.55rem; }
   .bar b { display:block; height:100%; width:0; background:var(--rose); transition:width .15s; }
   @media (max-width:340px) { body { padding-left:.65rem; padding-right:.65rem; } .seg button { font-size:11.5px; } .picks { grid-template-columns:repeat(3,minmax(0,1fr)); } }
@@ -51,10 +70,20 @@
 <body>
 <div class="wrap">
   <h1>Video Kita</h1>
-  <p class="lead">Foto-foto kita dari Kenangan jadi video pendek ala mograph. Fotonya dipilih otomatis, geraknya ngikutin ketukan lagu yang lu pilih.</p>
+  <p class="lead">Foto pilihan lu dari Kenangan jadi video pendek ala mograph, geraknya ngikutin ketukan lagu yang lu pilih dari HP.</p>
 
-  <div class="card" id="c-set">
-    <h2>Atur dulu</h2>
+  <div class="card" id="c-pick">
+    <h2>1 · Pilih foto</h2>
+    <p class="cnt" id="cnt"></p>
+    <div class="sel" id="sel"></div>
+    <div class="albs" id="albs"></div>
+    <div class="grid" id="grid"></div>
+    <div class="row2"><button class="btn ghost" id="srt">Urut tanggal</button><button class="btn ghost" id="clr">Kosongin</button></div>
+    <p class="st" id="st1"></p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Atur</h2>
     <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
     <label for="ttl">Judul di awal</label>
     <input type="text" id="ttl" maxlength="26" value="Razan & Dara" autocomplete="off">
@@ -63,32 +92,25 @@
     <label for="song">Lagu dari HP (boleh dikosongin)</label>
     <input type="file" id="song" accept="audio/*" style="width:100%;font-size:12px;color:var(--muted)">
     <p class="st" id="songst"></p>
-    <button class="btn" id="go">Pilih foto otomatis</button>
-    <div class="bar hide" id="bar"><b></b></div>
-    <p class="st" id="st1"></p>
-  </div>
-
-  <div class="card hide" id="c-pick">
-    <h2>Foto pilihan</h2>
-    <div class="picks" id="picks"></div>
-    <p class="alt-h hide" id="alt-h"></p>
-    <div class="alt hide" id="alt"></div>
-    <div class="row2">
-      <button class="btn ghost" id="shuf">Acak ulang</button>
-      <button class="btn ghost" id="view">Lihat dulu</button>
+    <div id="tune" class="hide">
+      <label>Kecepatan ganti adegan</label>
+      <div class="seg s3" id="mul"><button data-m="0.5">Cepat</button><button data-m="1" class="on">Normal</button><button data-m="2">Lambat</button></div>
+      <label>Kalau adegan kerasa kecepetan / kelamaan dari lagunya</label>
+      <div class="nud"><button id="offm">Lebih awal</button><span id="offv">0 ms</span><button id="offp">Lebih telat</button></div>
+      <button class="btn ghost" id="clk">Dengerin ketukan</button>
     </div>
-    <p class="note">Ketuk foto buat ganti. Foto yang lu ganti dikunci, jadi nggak ikut teracak.</p>
   </div>
 
   <div class="card hide" id="c-prev">
-    <h2>Tampilan</h2>
+    <h2>3 · Hasil</h2>
     <div class="stage"><canvas id="cv" width="540" height="960"></canvas></div>
-    <button class="btn" id="rec">Rekam &amp; simpan</button>
+    <div class="row2"><button class="btn ghost" id="view">Lihat dulu</button><button class="btn" id="rec">Bikin video</button></div>
+    <div class="bar hide" id="bar"><b></b></div>
     <p class="st" id="st2"></p>
   </div>
 
   <div class="card hide" id="c-out">
-    <h2>Hasil</h2>
+    <h2>Video jadi</h2>
     <video id="vid" controls playsinline></video>
     <div class="row2">
       <a class="btn" id="save" download>Simpan</a>
@@ -97,207 +119,122 @@
     <p class="note">Lagunya cuma dipakai di HP lu buat bikin video ini, nggak disimpan di app.</p>
   </div>
 </div>
-
+<script src="mp4-muxer.js"></script>
 <script>
 (function () {
 'use strict';
 const $ = id => document.getElementById(id);
 const JADIAN = '2025-05-10';
 const BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const W = 540, H = 960, FONT = "'Poppins',system-ui,sans-serif";
+const W = 540, H = 960, FONT = "'Poppins',system-ui,sans-serif", RED = '#d4202c', KEY = 'vk-pick', MINP = 3, MAXP = 12;
 const thumb = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
 const thumbAlt = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const E = { out: t => 1 - Math.pow(1 - t, 3), back: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 };
-const RED = '#d4202c';
-let BEATS = [], PLAN = [], SONG = null, BD = 60 / 86;
-
-let DUR = 15, S = { good: [], picks: [], cors: true }, IMGS = [], busy = false, raf = 0, lastUrl = '';
-
+let DUR = 15, S = { picks: [] }, IMGS = [], busy = false, raf = 0, lastUrl = '', BEATS = [], PLAN = [], SONG = null, BD = 60 / 86, OFF = 0, MUL = 1;
+const cache = new Map();
 function readMem() { try { return JSON.parse(localStorage.getItem('mem-idx')); } catch (e) { return null; } }
 function hariKe(d) { const a = new Date(JADIAN + 'T00:00:00'), b = d ? new Date(d + 'T00:00:00') : new Date(); if (!d) b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); }
 function fmtD(s) { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${d} ${BLN[m - 1]} ${y}`; }
-function nPhotos() { return DUR >= 30 ? 10 : DUR >= 15 ? 8 : 6; }
-function total() { return PLAN.total || DUR; }
-
-/* ═══ KUMPULIN FOTO ═══ */
-function pool() {
-  const d = readMem(), seen = new Set(), out = [];
-  if (!d) return out;
-  const add = (id, date) => { if (id && !seen.has(id)) { seen.add(id); out.push({ id, date: /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : null }); } };
-  (d.albums || []).forEach(a => {
-    const its = (a.items || []).filter(x => x.type === 'image');
-    its.forEach(x => add(x.id, x.date || a.date));
-    if (!its.length && a.cover && a.coverType !== 'video') add(a.cover, a.date);
-  });
-  ((d.random && d.random.items) || []).filter(x => x.type === 'image').forEach(x => add(x.id, x.date));
-  return out;
-}
-function sample(list, max) {
-  if (list.length <= max) return list;
-  const dated = list.filter(e => e.date).sort((a, b) => a.date < b.date ? -1 : 1), und = list.filter(e => !e.date);
-  const keep = [], nd = Math.min(dated.length, Math.round(max * .85));
-  for (let k = 0; k < nd; k++) keep.push(dated[Math.floor(k * dated.length / nd)]);
-  for (let k = 0; keep.length < max && k < und.length; k++) keep.push(und[Math.floor(k * und.length / Math.max(1, max - nd))] || und[k]);
-  return keep;
-}
+function setSt(id, t) { $(id).textContent = t || ''; }
+const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null;
 function loadImg(src, alt) {
   return new Promise(res => {
-    const im = new Image(); let done = 0, tried = 0;
-    im.crossOrigin = 'anonymous';
+    const im = new Image(); let done = 0, tried = 0; im.crossOrigin = 'anonymous';
     const fin = v => { if (!done) { done = 1; clearTimeout(to); res(v); } };
-    const to = setTimeout(() => fin(null), 12000);
-    im.onload = () => fin(im);
-    im.onerror = () => { if (!tried && alt) { tried = 1; im.src = alt; } else fin(null); };
-    im.src = src;
+    const to = setTimeout(() => fin(null), 15000);
+    im.onload = () => fin(im); im.onerror = () => { if (!tried && alt) { tried = 1; im.src = alt; } else fin(null); }; im.src = src;
   });
-}
-function analyse(im) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(im, 0, 0, 64, 64);
-  const px = g.getImageData(0, 0, 64, 64).data, y = new Float32Array(4096);
-  let sum = 0;
-  for (let i = 0; i < 4096; i++) { y[i] = .3 * px[i * 4] + .59 * px[i * 4 + 1] + .11 * px[i * 4 + 2]; sum += y[i]; }
-  let s1 = 0, s2 = 0, n = 0;
-  for (let r = 1; r < 63; r++) for (let q = 1; q < 63; q++) { const i = r * 64 + q, v = 4 * y[i] - y[i - 1] - y[i + 1] - y[i - 64] - y[i + 64]; s1 += v; s2 += v * v; n++; }
-  const sharp = s2 / n - (s1 / n) * (s1 / n);
-  const c2 = document.createElement('canvas'); c2.width = 9; c2.height = 8;
-  const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.drawImage(im, 0, 0, 9, 8);
-  const p2 = g2.getImageData(0, 0, 9, 8).data; let hash = '';
-  for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) { const a = p2[(r * 9 + q) * 4] + p2[(r * 9 + q) * 4 + 1] + p2[(r * 9 + q) * 4 + 2], b = p2[(r * 9 + q + 1) * 4] + p2[(r * 9 + q + 1) * 4 + 1] + p2[(r * 9 + q + 1) * 4 + 2]; hash += a > b ? '1' : '0'; }
-  return { sharp, bright: sum / 4096, w: im.naturalWidth || 1, h: im.naturalHeight || 1, hash };
-}
-function dup(a, b) {
-  if (a.id === b.id) return true;
-  if (!a.hash || !b.hash) return false;
-  let d = 0; for (let i = 0; i < 64; i++) if (a.hash[i] !== b.hash[i]) d++;
-  return d <= 6;
 }
 
 /* ═══ PILIH FOTO ═══ */
-function select(n, jitter, exclude) {
-  const ex = exclude || [];
-  const good = S.good.filter(e => !ex.includes(e));
-  const sc = e => e.score * (jitter ? .75 + Math.random() * .5 : 1);
-  const out = [];
-  const take = e => { if (out.includes(e) || out.some(x => dup(x, e)) || ex.some(x => dup(x, e))) return false; out.push(e); return true; };
-  const dated = good.filter(e => e.date).sort((a, b) => a.date < b.date ? -1 : 1);
-  if (dated.length >= n) {
-    for (let k = 0; k < n; k++) {
-      const a = Math.floor(k * dated.length / n), b = Math.max(Math.floor((k + 1) * dated.length / n), a + 1);
-      for (const e of dated.slice(a, b).sort((x, y) => sc(y) - sc(x))) if (take(e)) break;
-    }
-  } else dated.forEach(e => out.length < n && take(e));
-  if (out.length < n) [...good].sort((x, y) => sc(y) - sc(x)).forEach(e => { if (out.length < n) take(e); });
-  return out.slice(0, n);
-}
-function sortPicks(a) { return a.sort((x, y) => (x.date || '9999') < (y.date || '9999') ? -1 : (x.date || '9999') > (y.date || '9999') ? 1 : 0); }
-function pickAll(jitter) {
-  const n = nPhotos(), locked = S.picks.filter(e => e.locked).slice(0, n);
-  const rest = select(n - locked.length, jitter, locked);
-  S.picks = sortPicks([...locked, ...rest]);
-}
-
-function setSt(id, t) { $(id).textContent = t || ''; }
-async function start() {
-  if (busy) return; busy = true;
-  $('go').disabled = true;
-  const all = pool();
-  if (!all.length) { setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.'); $('go').disabled = false; busy = false; return; }
-  const cand = sample(all, 64), bar = $('bar'); bar.classList.remove('hide');
-  let done = 0, okc = 0, fail = 0; const res = [];
-  const q = cand.slice();
-  const work = async () => {
-    while (q.length) {
-      const e = q.shift(), im = await loadImg(thumb(e.id, 160), thumbAlt(e.id, 160));
-      done++; bar.firstElementChild.style.width = (done / cand.length * 100) + '%'; setSt('st1', `Menilai foto ${done}/${cand.length}`);
-      if (!im) continue;
-      try { Object.assign(e, analyse(im)); res.push(e); okc++; } catch (x) { fail++; }
-    }
-  };
-  await Promise.all([work(), work(), work(), work(), work(), work()]);
-  bar.classList.add('hide');
-  if (!res.length) { setSt('st1', fail ? 'Foto nggak bisa dibaca buat dibikin video (dibatasi browser). Coba buka lagi Fotonya.' : 'Fotonya belum kebuka, cek sinyal terus coba lagi.'); $('go').disabled = false; busy = false; return; }
-  const sh = res.map(e => e.sharp).sort((a, b) => a - b), rk = v => sh.findIndex(x => x >= v) / Math.max(1, sh.length - 1);
-  res.forEach(e => {
-    e.sr = rk(e.sharp);
-    const asp = e.w / e.h, pot = asp < .9 ? 1 : asp < 1.2 ? .75 : .4;
-    e.score = .6 * e.sr + .25 * pot + .15 * (1 - Math.min(1, Math.abs(e.bright - 125) / 125));
-    e.bad = e.bright < 35 || e.bright > 232 || e.sr < .12;
+let ALB = [], albIdx = 0, picked = [], tmPrep = 0;
+function loadAlbums() {
+  const d = readMem(); ALB = []; if (!d) return;
+  (d.albums || []).forEach(a => {
+    const its = (a.items || []).filter(x => x.type === 'image').map(x => ({ id: x.id, date: okDate(x.date || a.date) }));
+    if (!its.length && a.cover && a.coverType !== 'video') its.push({ id: a.cover, date: okDate(a.date) });
+    if (its.length) ALB.push({ name: a.date ? fmtD(a.date) : (a.name || 'Album'), items: its });
   });
-  S.good = res.filter(e => !e.bad);
-  if (S.good.length < nPhotos()) S.good = res.slice().sort((a, b) => b.score - a.score);
-  S.picks = []; pickAll(false);
-  setSt('st1', `${res.length} foto dinilai, ${S.picks.length} dipilih.`);
-  $('go').disabled = false; busy = false;
-  renderPicks(); $('c-pick').classList.remove('hide');
-  await prep();
+  const r = ((d.random && d.random.items) || []).filter(x => x.type === 'image').map(x => ({ id: x.id, date: okDate(x.date) }));
+  if (r.length) ALB.push({ name: 'Random', items: r });
+}
+function saveP() { try { localStorage.setItem(KEY, JSON.stringify(picked)); } catch (e) {} }
+const imgTag = id => `<img alt="" loading="lazy" src="${thumb(id, 200)}" onerror="this.onerror=null;this.src='${thumbAlt(id, 200)}'">`;
+function renderAlbs() {
+  $('albs').innerHTML = ALB.map((a, i) => `<button class="${i === albIdx ? 'on' : ''}" data-i="${i}">${a.name.replace(/[<>&"]/g, '')} · ${a.items.length}</button>`).join('');
+  $('albs').querySelectorAll('button').forEach(b => b.onclick = () => { albIdx = +b.dataset.i; renderAlbs(); renderGrid(); });
+}
+function renderGrid() {
+  const a = ALB[albIdx]; if (!a) { $('grid').innerHTML = ''; return; }
+  $('grid').innerHTML = a.items.map(e => `<button class="pg" data-id="${String(e.id).replace(/[^\w-]/g, '')}" data-d="${e.date || ''}">${imgTag(e.id)}</button>`).join('');
+  $('grid').querySelectorAll('.pg').forEach(b => b.onclick = () => toggle(b.dataset.id, b.dataset.d || null));
+  marks();
+}
+function marks() {
+  $('grid').querySelectorAll('.pg').forEach(b => { const k = picked.findIndex(e => e.id === b.dataset.id); b.classList.toggle('on', k >= 0); const o = b.querySelector('i'); if (o) o.remove(); if (k >= 0) b.insertAdjacentHTML('beforeend', `<i>${k + 1}</i>`); });
+  $('sel').innerHTML = picked.map((e, k) => `<button class="sl" data-id="${e.id}">${imgTag(e.id)}<i>${k + 1}</i></button>`).join('');
+  $('sel').querySelectorAll('.sl').forEach(b => b.onclick = () => toggle(b.dataset.id));
+  const n = picked.length, saran = DUR >= 30 ? 10 : DUR >= 15 ? 8 : 6;
+  $('cnt').textContent = `Terpilih ${n} foto (minimal ${MINP}, maksimal ${MAXP}). Buat ${DUR} detik, saran sekitar ${saran}. Urutan ketuk = urutan di video.`;
+}
+function toggle(id, date) {
+  const k = picked.findIndex(e => e.id === id);
+  if (k >= 0) picked.splice(k, 1);
+  else { if (picked.length >= MAXP) { setSt('st1', `Maksimal ${MAXP} foto, lepas satu dulu.`); return; } picked.push({ id, date: okDate(date) }); }
+  setSt('st1', ''); saveP(); marks(); clearTimeout(tmPrep); tmPrep = setTimeout(prep, 400);
 }
 
-function tile(e, extra) { return `<button class="pk ${extra || ''}" data-id="${e.id}"><img alt="" src="${thumb(e.id, 200)}" onerror="this.onerror=null;this.src='${thumbAlt(e.id, 200)}'"><small>${e.date ? fmtD(e.date) : 'Kita'}</small>${e.locked ? '<i>kunci</i>' : ''}</button>`; }
-let selId = '';
-function renderPicks() {
-  $('picks').innerHTML = S.picks.map(e => tile(e, e.id === selId ? 'sel' : '')).join('');
-  $('picks').querySelectorAll('.pk').forEach(b => b.onclick = () => openAlt(b.dataset.id));
-}
-function openAlt(id) {
-  selId = id; renderPicks();
-  const cur = S.picks.find(e => e.id === id); if (!cur) return;
-  const others = S.picks.filter(e => e !== cur);
-  const alts = S.good.filter(e => !S.picks.includes(e) && !others.some(x => dup(x, e))).sort((a, b) => b.score - a.score).slice(0, 18);
-  $('alt-h').classList.remove('hide'); $('alt').classList.remove('hide');
-  if (!alts.length) { $('alt-h').textContent = 'Nggak ada foto lain yang cocok.'; $('alt').innerHTML = ''; return; }
-  $('alt-h').textContent = 'Ganti sama foto ini:';
-  $('alt').innerHTML = alts.map(e => tile(e)).join('');
-  $('alt').querySelectorAll('.pk').forEach(b => b.onclick = async () => {
-    const n = alts.find(x => x.id === b.dataset.id); if (!n) return;
-    n.locked = true; S.picks[S.picks.indexOf(cur)] = n; cur.locked = false; sortPicks(S.picks);
-    selId = ''; $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); renderPicks(); await prep();
-  });
-}
-
-/* ═══ SIAPIN GAMBAR UKURAN VIDEO ═══ */
+/* ═══ SIAPIN GAMBAR ═══ */
 async function prep() {
-  $('c-prev').classList.remove('hide'); $('rec').disabled = true; setSt('st2', 'Nyiapin foto…');
-  try { await document.fonts.load("700 40px Poppins"); } catch (e) {}
-  const out = await Promise.all(S.picks.map(e => loadImg(thumb(e.id, 900), thumbAlt(e.id, 900))));
-  IMGS = out.map((im, i) => im || null);
-  if (IMGS.some(x => !x)) {
-    const ok = S.picks.filter((e, i) => IMGS[i]);
-    if (!ok.length) { setSt('st2', 'Fotonya belum kebuka, coba lagi.'); return; }
-    S.picks = ok; IMGS = IMGS.filter(Boolean); renderPicks();
-  }
-  buildPlan(); poster(); $('rec').disabled = false; setSt('st2', `Durasi sekitar ${Math.round(total())} detik · ${S.picks.length} foto`);
+  if (busy) { tmPrep = setTimeout(prep, 600); return; }
+  if (picked.length < MINP) { $('c-prev').classList.add('hide'); S.picks = []; IMGS = []; PLAN = []; return; }
+  $('c-prev').classList.remove('hide'); $('rec').disabled = $('view').disabled = true; setSt('st2', 'Nyiapin foto…');
+  try { await document.fonts.load('700 40px Poppins'); } catch (e) {}
+  const want = picked.slice();
+  await Promise.all(want.map(async e => { if (!cache.has(e.id)) { const im = await loadImg(thumb(e.id, 900), thumbAlt(e.id, 900)); if (im) cache.set(e.id, im); } }));
+  if (want.length !== picked.length || want.some((e, i) => picked[i] !== e)) return;
+  const ok = want.filter(e => cache.has(e.id));
+  if (ok.length < MINP) { setSt('st2', 'Fotonya belum kebuka, cek sinyal terus coba lagi.'); return; }
+  if (ok.length < want.length) setSt('st1', `${want.length - ok.length} foto gagal kebuka dan dilewati.`);
+  S.picks = ok; IMGS = ok.map(e => cache.get(e.id)); buildPlan(); poster();
+  $('rec').disabled = $('view').disabled = false; setSt('st2', `Durasi ${Math.round(PLAN.total)} detik · ${ok.length} foto`);
 }
 
 /* ═══ LAGU & KETUKAN ═══ */
-function fitFallback() { BD = 60 / 86; BEATS = []; for (let t = 0; t <= DUR + BD * 2; t += BD) BEATS.push(t); }
+function fitFallback() { BD = 60 / 86 * MUL; BEATS = []; for (let t = 0; t <= DUR + BD * 2; t += BD) BEATS.push(t); }
 async function loadSong(file) {
-  if (!file) { SONG = null; setSt('songst', ''); fitFallback(); if (IMGS.length) { buildPlan(); poster(); } return; }
+  if (!file) { SONG = null; $('tune').classList.add('hide'); setSt('songst', ''); if (IMGS.length) { buildPlan(); poster(); } return; }
   setSt('songst', 'Baca lagu…');
-  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  const AC = window.AudioContext || window.webkitAudioContext; let ac;
+  try { ac = new AC({ sampleRate: 48000 }); } catch (e) { ac = new AC(); }
   let buf; try { buf = await ac.decodeAudioData(await file.arrayBuffer()); } catch (e) { setSt('songst', 'Lagunya nggak kebaca. Coba file MP3 atau M4A lain.'); try { ac.close(); } catch (x) {} return; }
   try { ac.close(); } catch (e) {}
-  const ch = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.max(1, Math.floor(sr * .01)), n = Math.floor(ch.length / hop), env = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = i * hop; j < (i + 1) * hop; j += 3) { s += ch[j] * ch[j]; c++; } env[i] = Math.sqrt(s / c); }
-  const on = new Float32Array(n); for (let i = 1; i < n; i++) on[i] = Math.max(0, Math.log(env[i] + 1e-3) - Math.log(env[i - 1] + 1e-3));
+  const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, sr = buf.sampleRate, hop = Math.max(1, Math.floor(sr * .01)), n = Math.floor(c0.length / hop);
+  const eF = new Float32Array(n), eL = new Float32Array(n), a = 1 - Math.exp(-2 * Math.PI * 150 / sr); let lp = 0;
+  for (let i = 0; i < n; i++) { let sf = 0, sl = 0; for (let j = i * hop, e = j + hop; j < e; j++) { const x = (c0[j] + c1[j]) * .5; lp += a * (x - lp); sf += x * x; sl += lp * lp; } eF[i] = Math.sqrt(sf / hop); eL[i] = Math.sqrt(sl / hop); }
+  const flux = e => { const o = new Float32Array(n); let m = 0; for (let i = 8; i < n; i++) { let av = 0; for (let k = 1; k <= 6; k++) av += e[i - k]; av /= 6; o[i] = Math.max(0, e[i] - av); m += o[i]; } m = m / n + 1e-9; for (let i = 0; i < n; i++) o[i] /= m; return o; };
+  const fl = flux(eL), ff = flux(eF), on = new Float32Array(n); for (let i = 0; i < n; i++) on[i] = fl[i] + .5 * ff[i];
   const m = Math.min(n, 12000); let best = 0, L = 70;
   for (let lag = 35; lag <= 100; lag++) { let r = 0; for (let i = 0; i + lag < m; i++) r += on[i] * on[i + lag]; const bpm = 6000 / lag; r *= Math.exp(-Math.pow(Math.log(bpm / 105), 2) / (2 * .35 * .35)); if (r > best) { best = r; L = lag; } }
-  SONG = { buf, env, on, HS: hop / sr, L, name: file.name };
+  SONG = { buf, env: eF, on, HS: hop / sr, L, fit: null };
+  OFF = 0; updOff(); $('tune').classList.remove('hide');
   buildPlan(); if (IMGS.length) poster();
 }
 function fitSong() {
   if (!SONG) { fitFallback(); return; }
-  const { buf, env, on, HS, L } = SONG, n = env.length, D = Math.min(DUR, buf.duration - .5), W2 = Math.round(D / HS);
-  const cs = new Float64Array(n + 1); for (let i = 0; i < n; i++) cs[i + 1] = cs[i] + env[i];
-  const hi = Math.max(0, n - W2 - 1), lo = Math.min(Math.floor(n * .08), hi); let s0 = lo, bs = -1;
-  for (let i = lo; i <= hi; i += 50) { const v = cs[Math.min(n, i + W2)] - cs[i]; if (v > bs) { bs = v; s0 = i; } }
-  const end = Math.min(n - 2, s0 + W2 + 100); let bestS = -1, bP = L, bPh = 0;
-  for (let P = L - 1.5; P <= L + 1.5; P += .05) for (let ph = 0; ph < P; ph += 1) { let sc = 0; for (let t = s0 + ph; t < end; t += P) { const i = Math.round(t); sc += on[i] + .5 * (on[i - 1] || 0) + .5 * (on[i + 1] || 0); } if (sc > bestS) { bestS = sc; bP = P; bPh = ph; } }
-  const per = bP * HS; SONG.bpm = 60 / per; SONG.start = (s0 + bPh) * HS; SONG.D = D;
-  BD = per; BEATS = []; for (let k = 0; k * per <= D + per * 2; k++) BEATS.push(k * per);
-  const mm = Math.floor(SONG.start / 60), ss = Math.round(SONG.start % 60);
+  const { buf, env, on, HS, L } = SONG, n = env.length;
+  if (!SONG.fit || SONG.fit.dur !== DUR) {
+    const D = Math.min(DUR, buf.duration - .5), W2 = Math.round(D / HS), cs = new Float64Array(n + 1); for (let i = 0; i < n; i++) cs[i + 1] = cs[i] + env[i];
+    const hi = Math.max(0, n - W2 - 1), lo = Math.min(Math.floor(n * .08), hi); let s0 = lo, bs = -1;
+    for (let i = lo; i <= hi; i += 50) { const v = cs[Math.min(n, i + W2)] - cs[i]; if (v > bs) { bs = v; s0 = i; } }
+    const end = Math.min(n - 2, s0 + W2 + 100); let bestS = -1, bP = L, bPh = 0;
+    for (let P = L - 1.5; P <= L + 1.5; P += .05) for (let ph = 0; ph < P; ph += 1) { let sc = 0; for (let t = s0 + ph; t < end; t += P) { const i = Math.round(t); sc += on[i] + .5 * (on[i - 1] || 0) + .5 * (on[i + 1] || 0); } if (sc > bestS) { bestS = sc; bP = P; bPh = ph; } }
+    SONG.fit = { dur: DUR, D, per: bP * HS, start: (s0 + bPh) * HS };
+  }
+  const f = SONG.fit; SONG.D = f.D; SONG.start = f.start; SONG.bpm = 60 / f.per;
+  BD = f.per * MUL; BEATS = []; for (let k = 0; k * BD <= f.D + BD * 2; k++) BEATS.push(k * BD);
+  const mm = Math.floor(f.start / 60), ss = Math.round(f.start % 60);
   setSt('songst', `Ketukan ±${Math.round(SONG.bpm)} bpm · dipakai mulai ${mm}:${String(ss).padStart(2, '0')}`);
 }
 function buildPlan() {
@@ -310,9 +247,10 @@ function buildPlan() {
   seq.push(['end', Math.max(2, tb - b)]);
   PLAN = []; let bi = 0, pc = 0; const n = Math.max(1, S.picks.length);
   seq.forEach(([ty, len], k) => { PLAN.push({ ty, k, b0: bi, b1: bi + len, t0: BEATS[bi], t1: BEATS[bi + len], a: pc % n }); bi += len; if (!['disc', 'chat', 'status', 'library'].includes(ty)) pc++; });
-  PLAN.total = BEATS[bi];
+  PLAN.total = BEATS[bi]; PLAN.D = D;
 }
 function poster() { if (!PLAN.length) buildPlan(); const s = PLAN[1] || PLAN[0]; draw($('cv').getContext('2d'), s.t0 + (s.t1 - s.t0) * .6); }
+function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(OFF * 1000) + ' ms'; }
 
 /* ═══ GAMBAR ═══ */
 const PH = i => IMGS[((i % IMGS.length) + IMGS.length) % IMGS.length], PE = i => S.picks[((i % S.picks.length) + S.picks.length) % S.picks.length];
@@ -444,46 +382,87 @@ function draw(g, t) {
   if (fa > 0 && s.k > 0) { g.save(); g.globalAlpha = fa * .6; if (s.ty === 'library' || s.ty === 'post') g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
 }
 
-/* ═══ PUTAR & REKAM ═══ */
-function mime() { if (!window.MediaRecorder) return ''; return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || ''; }
-async function play(rec) {
+
+/* ═══ PUTAR (LIHAT DULU) ═══ */
+async function play() {
   if (busy) return; busy = true; cancelAnimationFrame(raf);
-  const cv = $('cv'), g = cv.getContext('2d'); if (!PLAN.length) buildPlan(); const D = PLAN.total;
-  ['go', 'rec', 'view', 'shuf'].forEach(i => $(i).disabled = true);
-  let mr = null, chunks = [], track = null, wl = null, ac = null, mixed = null;
-  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => wl = w).catch(() => {}); } catch (e) {}
-  let tS = 0;
+  const g = $('cv').getContext('2d'); if (!PLAN.length) buildPlan(); const D = PLAN.D;
+  lock(true); let ac = null, tS = 0;
   if (SONG) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); await ac.resume();
-      const src = ac.createBufferSource(); src.buffer = SONG.buf; const gn = ac.createGain(), dest = ac.createMediaStreamDestination();
-      tS = ac.currentTime + .15; gn.gain.setValueAtTime(1, tS + D - .6); gn.gain.linearRampToValueAtTime(0, tS + D); src.connect(gn); gn.connect(dest); if (!rec) gn.connect(ac.destination);
-      src.start(tS, SONG.start, D + .2); mixed = dest.stream;
+      const src = ac.createBufferSource(); src.buffer = SONG.buf; const gn = ac.createGain(); tS = ac.currentTime + .15;
+      gn.gain.setValueAtTime(1, tS + D - .6); gn.gain.linearRampToValueAtTime(0, tS + D); src.connect(gn); gn.connect(ac.destination); src.start(tS, SONG.start, D + .2);
     } catch (e) { ac = null; }
   }
-  if (rec) {
-    try {
-      const m = mime(), st = cv.captureStream(30); track = st.getVideoTracks()[0];
-      const ms = new MediaStream([track, ...(mixed ? mixed.getAudioTracks() : [])]);
-      mr = new MediaRecorder(ms, m ? { mimeType: m, videoBitsPerSecond: 5e6 } : { videoBitsPerSecond: 5e6 });
-      mr.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
-      mr.onstop = () => { const type = (mr.mimeType || m || 'video/webm').split(';')[0], blob = new Blob(chunks, { type }); result(blob, type); };
-      mr.start(250);
-    } catch (e) { setSt('st2', 'HP ini belum bisa rekam dari browser. Coba pakai Chrome terbaru.'); fin(); return; }
-  }
-  const t0 = performance.now();
+  const t0 = performance.now() + 150;
   const f = now => {
-    const t = ac ? ac.currentTime - tS : (now - t0) / 1000; draw(g, Math.max(0, Math.min(t, D)));
-    if (track && track.requestFrame) track.requestFrame();
-    setSt('st2', (rec ? 'Merekam… ' : 'Memutar… ') + Math.max(0, Math.min(100, Math.round(t / D * 100))) + '%');
-    if (t < D + .1) raf = requestAnimationFrame(f); else { if (mr && mr.state !== 'inactive') mr.stop(); fin(); }
+    const t = ac ? ac.currentTime - tS : (now - t0) / 1000; draw(g, Math.max(0, Math.min(t, D)) - OFF);
+    setSt('st2', 'Memutar… ' + Math.max(0, Math.min(100, Math.round(t / D * 100))) + '%');
+    if (t < D + .1) raf = requestAnimationFrame(f); else fin();
   };
-  function fin() { busy = false; try { wl && wl.release(); } catch (e) {} try { ac && ac.close(); } catch (e) {} ['go', 'rec', 'view', 'shuf'].forEach(i => $(i).disabled = false); if (!rec) { setSt('st2', 'Kalau udah pas, tekan Rekam & simpan.'); poster(); } }
+  function fin() { busy = false; try { ac && ac.close(); } catch (e) {} lock(false); setSt('st2', 'Kalau udah pas, tekan Bikin video. (Preview bisa agak patah di HP, hasil akhirnya mulus.)'); poster(); }
   raf = requestAnimationFrame(f);
+}
+function lock(v) { ['rec', 'view', 'offm', 'offp', 'clk'].forEach(i => $(i).disabled = v); $('mul').querySelectorAll('button').forEach(b => b.disabled = v); $('dur').querySelectorAll('button').forEach(b => b.disabled = v); }
+async function clicks() {
+  if (busy || !SONG) return; busy = true; lock(true);
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); await ac.resume();
+  const src = ac.createBufferSource(); src.buffer = SONG.buf; src.connect(ac.destination); const t0 = ac.currentTime + .2, len = Math.min(10, SONG.D); src.start(t0, SONG.start, len);
+  const starts = new Set(PLAN.map(p => p.b0));
+  BEATS.forEach((bt, i) => { const t = bt + OFF; if (t < 0 || t > len) return; const o = ac.createOscillator(), gn = ac.createGain(), acc = starts.has(i); o.frequency.value = acc ? 1600 : 900; gn.gain.setValueAtTime(acc ? .55 : .22, t0 + t); gn.gain.exponentialRampToValueAtTime(.001, t0 + t + .05); o.connect(gn); gn.connect(ac.destination); o.start(t0 + t); o.stop(t0 + t + .06); });
+  setSt('songst', 'Dengerin: tuk keras = ganti adegan, tuk pelan = ketukan.');
+  setTimeout(() => { try { ac.close(); } catch (e) {} busy = false; lock(false); fitSong(); }, (len + .5) * 1000);
+}
+
+/* ═══ BIKIN VIDEO (DIRENDER PER FRAME, SINKRON PAS) ═══ */
+async function pickCfg(kind, list, base) { for (const [c, s] of list) { try { const r = await (kind === 'v' ? VideoEncoder : AudioEncoder).isConfigSupported(Object.assign({ codec: s }, base)); if (r.supported) return [c, s]; } catch (e) {} } return null; }
+async function render() {
+  if (busy) return; busy = true; lock(true); $('c-out').classList.add('hide'); const bar = $('bar'); bar.classList.remove('hide');
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { window.__wl = w; }).catch(() => {}); } catch (e) {}
+  const g = $('cv').getContext('2d'), D = PLAN.D, FPS = 30, N = Math.round(D * FPS);
+  try {
+    const vb = { width: W, height: H, bitrate: 5e6, framerate: FPS };
+    const vsel = await pickCfg('v', [['avc', 'avc1.42001f'], ['avc', 'avc1.4d001f'], ['vp9', 'vp09.00.10.08']], vb);
+    if (!vsel) throw new Error('novideo');
+    let asel = null, nch = 2, sr = 48000;
+    if (SONG) { sr = SONG.buf.sampleRate; nch = Math.min(2, SONG.buf.numberOfChannels); asel = await pickCfg('a', [['aac', 'mp4a.40.2'], ['opus', 'opus']], { numberOfChannels: nch, sampleRate: sr, bitrate: 128000 }); }
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: vsel[0], width: W, height: H }, audio: asel ? { codec: asel[0], numberOfChannels: nch, sampleRate: sr } : undefined, fastStart: 'in-memory' });
+    let err = null;
+    const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { err = e; } });
+    venc.configure(Object.assign({ codec: vsel[1], latencyMode: 'quality' }, vb, vsel[0] === 'avc' ? { avc: { format: 'avc' } } : {}));
+    for (let i = 0; i < N; i++) {
+      if (err) throw err;
+      draw(g, i / FPS - OFF); const vf = new VideoFrame($('cv'), { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      venc.encode(vf, { keyFrame: i % 60 === 0 }); vf.close();
+      while (venc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
+      if (i % 6 === 0) { const p = i / N * (asel ? .9 : 1); bar.firstElementChild.style.width = (p * 100) + '%'; setSt('st2', `Bikin video… ${Math.round(p * 100)}% (jangan pindah layar)`); await new Promise(r => setTimeout(r, 0)); }
+    }
+    await venc.flush();
+    if (asel) {
+      const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { err = e; } });
+      aenc.configure({ codec: asel[1], numberOfChannels: nch, sampleRate: sr, bitrate: 128000 });
+      const chs = [SONG.buf.getChannelData(0), SONG.buf.getChannelData(nch - 1)], total = Math.round(D * sr), s0 = Math.round(SONG.start * sr), CH = 4800;
+      for (let pos = 0; pos < total; pos += CH) {
+        if (err) throw err;
+        const n = Math.min(CH, total - pos), data = new Float32Array(n * nch);
+        for (let c = 0; c < nch; c++) for (let k = 0; k < n; k++) { const ts = (pos + k) / sr, fo = Math.min(1, (D - ts) / .6), fi = Math.min(1, ts / .01); data[c * n + k] = (chs[c][s0 + pos + k] || 0) * Math.max(0, Math.min(fo, fi)); }
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: nch, timestamp: Math.round(pos / sr * 1e6), data });
+        aenc.encode(ad); ad.close();
+        while (aenc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
+        if ((pos / CH) % 10 === 0) { const p = .9 + .1 * pos / total; bar.firstElementChild.style.width = (p * 100) + '%'; await new Promise(r => setTimeout(r, 0)); }
+      }
+      await aenc.flush();
+    }
+    if (err) throw err;
+    muxer.finalize(); result(new Blob([muxer.target.buffer], { type: 'video/mp4' }), 'video/mp4');
+  } catch (e) {
+    console.warn('render gagal', e); setSt('st2', 'HP ini belum bisa bikin video langsung. Coba pakai Chrome terbaru, atau tekan Bikin video sekali lagi.');
+  }
+  bar.classList.add('hide'); busy = false; lock(false); try { window.__wl && window.__wl.release(); } catch (e) {} poster();
 }
 let outBlob = null, outType = '';
 function result(blob, type) {
-  if (!blob.size) { setSt('st2', 'Rekamannya kosong, coba lagi ya.'); return; }
   outBlob = blob; outType = type; if (lastUrl) URL.revokeObjectURL(lastUrl);
   lastUrl = URL.createObjectURL(blob); const ext = type.includes('mp4') ? 'mp4' : 'webm';
   $('vid').src = lastUrl; $('save').href = lastUrl; $('save').download = 'video-kita.' + ext;
@@ -492,19 +471,23 @@ function result(blob, type) {
 }
 
 /* ═══ TOMBOL ═══ */
-$('dur').querySelectorAll('button').forEach(b => b.onclick = async () => {
-  if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  if (S.good.length) { pickAll(false); selId = ''; renderPicks(); $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); await prep(); }
-});
-$('go').onclick = start;
+$('dur').querySelectorAll('button').forEach(b => b.onclick = () => { if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); marks(); if (IMGS.length) { buildPlan(); poster(); setSt('st2', `Durasi ${Math.round(PLAN.total)} detik · ${S.picks.length} foto`); } });
+$('mul').querySelectorAll('button').forEach(b => b.onclick = () => { MUL = +b.dataset.m; $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (IMGS.length) { buildPlan(); poster(); } });
 $('song').onchange = e => loadSong(e.target.files[0]);
-$('shuf').onclick = async () => { if (busy) return; pickAll(true); selId = ''; $('alt').classList.add('hide'); $('alt-h').classList.add('hide'); renderPicks(); await prep(); };
-$('view').onclick = () => { $('cv').scrollIntoView({ behavior: 'smooth', block: 'center' }); play(false); };
-$('rec').onclick = () => { $('c-out').classList.add('hide'); play(true); };
-$('share').onclick = async () => { try { const ext = outType.includes('mp4') ? 'mp4' : 'webm'; await navigator.share({ files: [new File([outBlob], 'video-kita.' + ext, { type: outType })], title: 'Video Kita' }); } catch (e) {} };
+$('offm').onclick = () => { OFF = Math.max(-.4, OFF - .02); updOff(); if (IMGS.length) poster(); };
+$('offp').onclick = () => { OFF = Math.min(.4, OFF + .02); updOff(); if (IMGS.length) poster(); };
+$('clk').onclick = clicks;
+$('srt').onclick = () => { picked.sort((a, b) => (a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : 0); saveP(); marks(); clearTimeout(tmPrep); tmPrep = setTimeout(prep, 300); };
+$('clr').onclick = () => { picked = []; saveP(); marks(); clearTimeout(tmPrep); tmPrep = setTimeout(prep, 100); };
+$('view').onclick = () => { $('cv').scrollIntoView({ behavior: 'smooth', block: 'center' }); play(); };
+$('rec').onclick = () => { if (window.VideoEncoder && window.Mp4Muxer && window.AudioEncoder !== undefined) render(); else setSt('st2', 'Browser HP ini belum bisa bikin video. Buka pakai Chrome terbaru.'); };
+$('share').onclick = async () => { try { await navigator.share({ files: [new File([outBlob], 'video-kita.mp4', { type: outType })], title: 'Video Kita' }); } catch (e) {} };
 ['ttl', 'msg'].forEach(i => $(i).addEventListener('input', () => { if (IMGS.length && !busy) poster(); }));
-if (!readMem()) setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.');
-window.__vk = { draw: t => draw($('cv').getContext('2d'), t), total, S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start } };
+loadAlbums();
+try { picked = (JSON.parse(localStorage.getItem(KEY)) || []).filter(e => e && e.id).slice(0, MAXP); } catch (e) { picked = []; }
+if (!ALB.length) { $('grid').innerHTML = ''; setSt('st1', 'Foto belum kebaca di HP ini. Buka tab Foto, masuk sekali, lalu balik ke sini.'); picked = []; } else { renderAlbs(); renderGrid(); }
+marks(); if (picked.length >= MINP) prep();
+window.__vk = { draw: t => draw($('cv').getContext('2d'), t), S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start }, toggle };
 })();
 </script>
 </body>
