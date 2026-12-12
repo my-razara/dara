@@ -98,6 +98,7 @@
     <textarea id="lyr" rows="5" maxlength="5000" placeholder="Tempel atau ketik liriknya di sini. Kosong = video tanpa teks." autocomplete="off"></textarea>
     <button class="btn ghost" id="guess" type="button" style="margin-top:.4rem">Tebak lirik dari lagu</button>
     <button class="btn ghost" id="tapsync" type="button" style="margin-top:.4rem">Sinkron lirik pakai ketukan</button>
+    <button class="btn ghost hide" id="cptimes" type="button">Salin waktunya aja (tanpa teks)</button>
     <div id="tp" class="hide" style="margin-top:.5rem;padding:.7rem;border:1px solid var(--line,#f1d9d6);border-radius:14px;text-align:center">
       <p class="st" id="tpclock" style="margin:0">siap</p>
       <p class="st" id="tpnow" style="min-height:2.4em;opacity:.6"></p>
@@ -326,8 +327,10 @@ function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(O
 /* ═══ GAMBAR ═══ */
 const PH = i => IMGS[((i % IMGS.length) + IMGS.length) % IMGS.length], PE = i => S.picks[((i % S.picks.length) + S.picks.length) % S.picks.length];
 const TAG = /^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*/;
-let LC = { v: null, a: [], t: null };
-function lyc() { const v = $('lyr').value || ''; if (LC.v === v) return LC; const a = [], t = []; v.split('\n').forEach(x => { const m = x.match(TAG), tx = x.replace(TAG, '').trim(); if (!tx) return; a.push(tx); if (m) t.push({ t: +m[1] * 60 + +m[2], x: tx }); }); LC = { v, a, t: t.length >= 2 ? t.sort((p, q) => p.t - q.t) : null }; return LC; }
+let LC = { v: null, a: [], t: null, m: null };
+function lyc() { const v = $('lyr').value || '', M = SONG && SONG.match && SONG.match.ok ? SONG.match : null; if (LC.v === v && LC.m === M) return LC; const a = [], t = []; v.split('\n').forEach(x => { const m = x.match(TAG), tx = x.replace(TAG, '').trim(); if (!tx) return; a.push(tx); if (m) t.push({ t: +m[1] * 60 + +m[2], x: tx }); }); let tt = t.length >= 2 ? t.sort((p, q) => p.t - q.t) : null; const EX = P().exact;
+  if (!tt && M && EX && EX.lt && a.length) tt = a.slice(0, EX.lt.length).map((x, i) => ({ t: M.off + M.s * EX.lt[i], x }));
+  LC = { v, a, t: tt, m: M }; return LC; }
 const lyr = () => lyc().a;
 const LSTART = () => Math.max(0, (parseInt($('lstart').value, 10) || 1) - 1);
 const LY = (s, i) => {
@@ -716,8 +719,15 @@ function tpEnd() {
   $('tp').classList.add('hide'); $('tapsync').classList.remove('hide');
   if (T.t.length < 2) { setSt('lyst', 'Ketukannya kurang (minimal 2 baris). Coba lagi.'); return; }
   $('lyr').value = T.t.map((t, i) => '[' + tsFmt(Math.max(0, t)) + '] ' + T.lines[i]).join('\n'); $('lyr').dispatchEvent(new Event('input'));
+  $('cptimes').classList.toggle('hide', !(SONG && SONG.match && SONG.match.ok));
   setSt('lyst', `Tersimpan ${T.t.length} baris berwaktu. Klik "Lihat dulu" buat cek. Kalau kecepetan atau kelamaan, ulang sinkronnya.`);
 }
+$('cptimes').onclick = async () => {
+  const M = SONG && SONG.match, c = lyc(); if (!c.t || !M || !M.ok) { setSt('lyst', 'Sinkron dulu pakai ketukan, di lagu yang cocok sama template.'); return; }
+  const out = c.t.map(r => ((r.t - M.off) / M.s).toFixed(2)).join(', ');
+  setSt('lyst', 'Angka waktunya (tahan lalu salin kalau belum otomatis): ' + out);
+  try { await Promise.race([navigator.clipboard.writeText(out), new Promise((_, j) => setTimeout(j, 1200))]); setSt('lyst', 'Waktunya udah disalin (' + c.t.length + ' angka, tanpa teks lirik). Tempel di chat ke Claude.'); } catch (e) { setSt('lyst', 'Salin manual angka ini: ' + out); }
+};
 $('tapsync').onclick = () => { if (busy) return; if (!SONG) { setSt('lyst', 'Pilih lagunya dulu.'); return; } if (lyr().length < 2) { setSt('lyst', 'Tempel liriknya dulu (satu baris satu kalimat).'); return; } $('tp').classList.remove('hide'); $('tapsync').classList.add('hide'); $('tpclock').textContent = 'siap'; $('tpnow').textContent = ''; $('tpnext').textContent = lyr()[0]; $('tptap').textContent = 'Mulai (putar lagu)'; setSt('lyst', ''); };
 $('tptap').onclick = tpTap;
 $('tpundo').onclick = () => { if (TP && TP.t.length) { TP.t.pop(); tpShow(); } };
