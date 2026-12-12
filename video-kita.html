@@ -92,7 +92,7 @@
     <label for="msg">Tulisan penutup</label>
     <input type="text" id="msg" maxlength="60" value="Makin sayang tiap hari" autocomplete="off">
     <label for="song">Lagu dari HP (boleh dikosongin)</label>
-    <input type="file" id="song" accept="audio/*" style="width:100%;font-size:12px;color:var(--muted)">
+    <input type="file" id="song" accept="audio/*,video/*,.mp3,.m4a,.mp4,.wav,.aac,.ogg" style="width:100%;font-size:12px;color:var(--muted)">
     <p class="st" id="songst"></p>
     <div id="tune" class="hide">
       <p class="st" id="songsv"></p>
@@ -212,7 +212,7 @@ async function loadSong(file, nm) {
   setSt('songst', 'Baca lagu…');
   const AC = window.AudioContext || window.webkitAudioContext; let ac;
   try { ac = new AC({ sampleRate: 48000 }); } catch (e) { ac = new AC(); }
-  let buf; try { buf = await ac.decodeAudioData(await file.arrayBuffer()); } catch (e) { setSt('songst', 'Lagunya nggak kebaca. Coba file MP3 atau M4A lain.'); try { ac.close(); } catch (x) {} return; }
+  let buf; try { buf = await ac.decodeAudioData(await file.arrayBuffer()); } catch (e) { setSt('songst', 'Lagunya nggak kebaca. Coba file MP3 atau M4A lain (kalau dari video, ekstrak dulu jadi MP3).'); try { ac.close(); } catch (x) {} return; }
   try { ac.close(); } catch (e) {}
   const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, sr = buf.sampleRate, hop = Math.max(1, Math.floor(sr * .01)), n = Math.floor(c0.length / hop);
   const eF = new Float32Array(n), eL = new Float32Array(n), a = 1 - Math.exp(-2 * Math.PI * 150 / sr); let lp = 0;
