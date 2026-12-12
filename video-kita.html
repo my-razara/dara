@@ -333,9 +333,20 @@ function lyc() { const v = $('lyr').value || '', M = SONG && SONG.match && SONG.
   LC = { v, a, t: tt, m: M }; return LC; }
 const lyr = () => lyc().a;
 const LSTART = () => Math.max(0, (parseInt($('lstart').value, 10) || 1) - 1);
-const LY = (s, i) => {
+let CURT = 0, LWC = new Map();
+/* lirik berwaktu: tiap adegan nampilin baris yang lagi dinyanyikan SEKARANG (bukan baris waktu adegan mulai) */
+function lyWin(s, c) {
+  const key = s.t0 + '|' + s.t1 + '|' + SONG.start; let e = LWC.get(c);
+  if (!e || e.v !== c.v) { e = { v: c.v, m: new Map() }; LWC.set(c, e); }
+  let w = e.m.get(key); if (!w) { const a = SONG.start + s.t0 - .35, b = SONG.start + s.t1 - .05; w = c.t.filter(l => l.t >= a && l.t < b); e.m.set(key, w); } return w;
+}
+const LY = (s, i, fol) => {
   if (!s.say) return ''; const c = lyc(); if (!c.a.length) return '';
-  if (c.t && SONG) { const ts = SONG.start + s.t0 + .35; let k = 0; for (let j = 0; j < c.t.length; j++) if (c.t[j].t <= ts) k = j; const l = c.t[k + i]; return l ? l.x : ''; }
+  if (c.t && SONG) {
+    const w = lyWin(s, c); if (!w.length) return ''; const ts = CURT + .05;
+    if (fol) { let k = 0; for (let j = 0; j < w.length; j++) if (w[j].t <= ts) k = j; const l = w[k - i]; return i === 0 ? w[k].x : (l ? l.x : ''); }
+    const l = w[i]; return l && l.t <= ts ? l.x : '';
+  }
   return c.a[(LSTART() + s.ly + i) % c.a.length];
 };
 const CONS = { chat: 3, counter: 1, disc: 1, discface: 2, bars: 1, post: 1, status: 1, story: 1, library: 2, end: 2 };
@@ -386,7 +397,7 @@ function disc(g, X, face) {
   g.save(); g.translate(W / 2, H / 2 - 10); g.scale(.95 + .3 * X.p, .95 + .3 * X.p); g.rotate(-.3 + .45 * X.p + (face ? 0 : X.u * .15));
   const R = 250, rg = g.createRadialGradient(0, 0, 30, 0, 0, R); rg.addColorStop(0, '#f7f4ee'); rg.addColorStop(.55, '#e6e0d4'); rg.addColorStop(1, '#c9c2b3');
   g.fillStyle = rg; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.strokeStyle = '#a79f8e'; g.lineWidth = 3; g.stroke();
-  const L0 = LY(s, 0), str = (L0 ? L0.toUpperCase() : '- - -') + '   -   ', a0 = X.u * .5; g.font = '600 16px ' + FONT; g.fillStyle = '#6f675b'; g.textAlign = 'center';
+  const L0 = LY(s, 0, 1), str = (L0 ? L0.toUpperCase() : '- - -') + '   -   ', a0 = X.u * .5; g.font = '600 16px ' + FONT; g.fillStyle = '#6f675b'; g.textAlign = 'center';
   let ang = a0; for (let i = 0; ang < a0 + Math.PI * 2 - .05; i++) { const ch = str[i % str.length], w = g.measureText(ch).width; g.save(); g.rotate(ang + w / 2 / 222); g.translate(0, -222); g.fillText(ch, 0, 0); g.restore(); ang += w / 222; }
   if (face) { circ(g, PH(s.a), 0, 0, 178, 1.05 + .08 * X.p); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 178, 0, 7); g.stroke(); }
   else {
@@ -397,7 +408,7 @@ function disc(g, X, face) {
   g.restore();
   if (face) {
     const p = E.back(cl(X.u / .45)); g.save(); g.translate(40 + (1 - p) * -200, 70); g.fillStyle = '#fff'; rr(g, 0, 0, 92, 112, 8); g.fill(); cover(g, PH(s.a + 1), 5, 5, 82, 102, 1, 0, 0); g.restore();
-    const bt = LY(s, 1); if (bt) { const bp = E.back(cl((X.u - .3) / .4)); g.save(); g.translate(W / 2 + 40, H / 2 + 10); g.scale(bp, bp); g.font = '600 18px ' + FONT; const bwid = Math.min(240, g.measureText(bt).width + 30); g.fillStyle = '#fff'; rr(g, 0, 0, bwid, 38, 19); g.fill(); txt(g, bt, bwid / 2, 25, '600 18px ' + FONT, '#222', 'center', bwid - 24); g.restore(); }
+    const bt = LY(s, 1, 1); if (bt) { const bp = E.back(cl((X.u - .3) / .4)); g.save(); g.translate(W / 2 + 40, H / 2 + 10); g.scale(bp, bp); g.font = '600 18px ' + FONT; const bwid = Math.min(240, g.measureText(bt).width + 30); g.fillStyle = '#fff'; rr(g, 0, 0, bwid, 38, 19); g.fill(); txt(g, bt, bwid / 2, 25, '600 18px ' + FONT, '#222', 'center', bwid - 24); g.restore(); }
     const [h1, h2] = half(L0); ctxt(g, h1, 30, H - 190, '800 56px ' + FONT, '#111', 'left', .78, W * .62); ctxt(g, h2, 30, H - 138, '800 56px ' + FONT, RED, 'left', .78, W * .62);
     ctxt(g, 'Lyrics', W - 14, 200, '800 50px ' + FONT, RED, 'right', .8);
     const L = lyr(); if (L.length) for (let i = 0; i < 9; i++) txt(g, L[(LSTART() + s.ly + i) % L.length].toLowerCase(), W - 14, 232 + i * 19, '400 13px ' + FONT, '#2a2622', 'right', 200);
@@ -423,7 +434,7 @@ const SC_ = {
     g.restore();
     const p = E.back(cl(X.u / .5)); g.save(); g.translate(26 - (1 - p) * 260, 64); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.fillStyle = '#fff'; rr(g, 0, 0, 218, 156, 16); g.fill(); g.shadowColor = 'transparent';
     g.save(); rr(g, 5, 5, 208, 146, 12); g.clip(); cover(g, PH(a + 1), 5, 5, 208, 146, 1.05, 0, 0); g.restore(); g.restore();
-    txt(g, LY(s, 0), 30, 252, '600 16px ' + FONT, '#fff', 'left', W - 230);
+    txt(g, LY(s, 0, 1), 30, 252, '600 16px ' + FONT, '#fff', 'left', W - 230);
   },
   disc(g, X) { disc(g, X, false); },
   discface(g, X) { disc(g, X, true); },
@@ -441,7 +452,7 @@ const SC_ = {
     for (let i = 0; i < 3; i++) { g.fillStyle = '#999'; g.beginPath(); g.arc(x + w - 34 - i * 12, y + 52, 3, 0, 7); g.fill(); }
     for (let i = 0; i < 2; i++) { const q = E.out(cl((X.u - .1 - i * .12) / .4)), pw = (w - 48) / 2, px = x + 16 + i * (pw + 16); g.save(); g.globalAlpha = q; g.translate(0, (1 - q) * 380); g.save(); rr(g, px, y + 110, pw, 340, 16); g.clip(); cover(g, PH(a + i), px, y + 110, pw, 340, 1.05 + .05 * X.p, 0, 0); g.restore(); g.restore(); }
     g.fillStyle = RED; heart(g, x + 38, y + 490, 13); g.fill(); txt(g, String(Math.round((1200 + (s.k * 731) % 8000) * E.out(cl(X.u / .8)))), x + 62, y + 497, '600 20px ' + FONT, '#222', 'left');
-    txt(g, LY(s, 0), x + 24, y + h - 22, 'italic 700 44px Georgia,serif', '#111', 'left', w - 48);
+    txt(g, LY(s, 0, 1), x + 24, y + h - 22, 'italic 700 44px Georgia,serif', '#111', 'left', w - 48);
   },
   status(g, X) {
     fillBg(g, '#0b0b0c'); const s = X.s, a = s.a; txt(g, 'Updates', 30, 124, '700 50px ' + FONT, '#fff', 'left'); txt(g, 'Status', 30, 194, '600 24px ' + FONT, '#fff', 'left');
@@ -454,7 +465,7 @@ const SC_ = {
       g.restore();
     }
     txt(g, 'Channel', 30, 560, '600 24px ' + FONT, '#fff', 'left'); g.fillStyle = '#3a3a3c'; g.beginPath(); g.arc(56, 622, 26, 0, 7); g.fill();
-    txt(g, LY(s, 0), 96, 618, '600 20px ' + FONT, '#fff', 'left', W - 126); bar(g, 96, 632, 110, 10, '#2c2c2e');
+    txt(g, LY(s, 0, 1), 96, 618, '600 20px ' + FONT, '#fff', 'left', W - 126); bar(g, 96, 632, 110, 10, '#2c2c2e');
     g.fillStyle = '#1e1e20'; rr(g, 40, H - 130, W - 80, 72, 36); g.fill();
     for (let i = 0; i < 5; i++) { g.fillStyle = i === 1 ? '#e5e5ea' : '#48484a'; g.beginPath(); g.arc(88 + i * ((W - 176) / 4), H - 94, 14, 0, 7); g.fill(); }
     g.fillStyle = '#34c759'; rr(g, W - 112, H - 112, 34, 20, 10); g.fill(); txt(g, '11', W - 95, H - 97, '700 13px ' + FONT, '#fff');
@@ -464,7 +475,7 @@ const SC_ = {
     const gr = g.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, 200); shade(g, H * .62, .65);
     g.fillStyle = 'rgba(255,255,255,.35)'; rr(g, 24, 28, W - 48, 4, 2); g.fill(); g.fillStyle = '#fff'; rr(g, 24, 28, Math.max(4, (W - 48) * X.p), 4, 2); g.fill();
     circ(g, PH(a + 1), 52, 80, 26, 1.2); bar(g, 90, 68, 110, 14, 'rgba(255,255,255,.55)'); bar(g, 90, 90, 60, 10, 'rgba(255,255,255,.3)');
-    const q = E.out(cl((X.u - .2) / .35)); g.globalAlpha = q; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; wtxt(g, LY(s, 0), W / 2, H - 120, '700 38px ' + FONT, '#fff', 'center', W - 60, X, { key: '#ffd6dc' }); g.shadowColor = 'transparent'; g.globalAlpha = 1;
+    const q = E.out(cl((X.u - .2) / .35)); g.globalAlpha = q; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; wtxt(g, LY(s, 0, 1), W / 2, H - 120, '700 38px ' + FONT, '#fff', 'center', W - 60, X, { key: '#ffd6dc' }); g.shadowColor = 'transparent'; g.globalAlpha = 1;
   },
   library(g, X) {
     fillBg(g, '#0b0b0c'); const s = X.s, a = s.a, z = 1 + .55 * E.io(X.p);
@@ -474,12 +485,12 @@ const SC_ = {
     g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, 134);
     txt(g, '<', 30, 92, '600 34px ' + FONT, '#fff', 'left'); txt(g, 'Library', 70, 94, '700 32px ' + FONT, '#fff', 'left');
     g.fillStyle = '#2c2c2e'; rr(g, W - 122, 62, 94, 42, 21); g.fill(); txt(g, 'Pilih', W - 75, 90, '600 18px ' + FONT, '#fff');
-    txt(g, LY(s, 0), W / 2, H - 150, '400 13px ' + FONT, '#8e8e93', 'center', W - 60); txt(g, LY(s, 1), W / 2, H - 130, '400 13px ' + FONT, '#6b6b70', 'center', W - 60);
+    txt(g, LY(s, 0, 1), W / 2, H - 150, '400 13px ' + FONT, '#8e8e93', 'center', W - 60); txt(g, LY(s, 1, 1), W / 2, H - 130, '400 13px ' + FONT, '#6b6b70', 'center', W - 60);
   },
   end(g, X) {
     const s = X.s, a = s.a; cover(g, PH(a), 0, 0, W, H, 1 + .08 * X.p, 0, 0); bw(g, 0, 0, W, H); shade(g, H * .6, .7);
     g.fillStyle = '#fff'; rr(g, 30, H - 190, 48, 48, 12); g.fill(); g.fillStyle = RED; heart(g, 54, H - 168, 13); g.fill();
-    wtxt(g, LY(s, 0), 30, H - 108, '700 36px ' + FONT, '#fff', 'left', W - 60, X, { key: '#ffd6dc' }); txt(g, LY(s, 1), 30, H - 78, '400 16px ' + FONT, 'rgba(255,255,255,.85)', 'left', W - 60);
+    wtxt(g, LY(s, 0, 1), 30, H - 108, '700 36px ' + FONT, '#fff', 'left', W - 60, X, { key: '#ffd6dc' }); txt(g, LY(s, 1, 1), 30, H - 78, '400 16px ' + FONT, 'rgba(255,255,255,.85)', 'left', W - 60);
     const f = cl((X.u - (X.d - BD)) / (BD * .6)); if (f > 0) { g.fillStyle = 'rgba(0,0,0,' + f + ')'; g.fillRect(0, 0, W, H); }
   }
 };
@@ -521,14 +532,14 @@ const SCR = {
     g.save(); g.translate(W / 2, H / 2 + (1 - p) * 420); g.rotate((1 - p) * .1 + Math.sin(X.u * 1.5) * .006); const sc = 1 + X.pulse * .01; g.scale(sc, sc);
     const cw = W - 48, ch = 650, x = -cw / 2, y = -ch / 2; g.fillStyle = '#16181c'; rr(g, x, y, cw, ch, 28); g.fill(); g.strokeStyle = '#2f3336'; g.lineWidth = 2; g.stroke();
     circ(g, PH(s.a + 1), x + 52, y + 56, 28, 1.2); bar(g, x + 96, y + 42, 120, 14, '#3a3d41'); bar(g, x + 96, y + 66, 80, 10, '#2a2d31');
-    wrapL(g, LY(s, 0), '500 28px ' + FONT, cw - 48, 3).forEach((ln, i) => txt(g, ln, x + 24, y + 134 + i * 38, '500 28px ' + FONT, '#fff', 'left'));
+    wrapL(g, LY(s, 0, 1), '500 28px ' + FONT, cw - 48, 3).forEach((ln, i) => txt(g, ln, x + 24, y + 134 + i * 38, '500 28px ' + FONT, '#fff', 'left'));
     g.save(); rr(g, x + 24, y + 270, cw - 48, 300, 20); g.clip(); cover(g, PH(s.a), x + 24, y + 270, cw - 48, 300, 1.05 + .06 * X.p, 0, 0); g.restore();
     for (let i = 0; i < 4; i++) { g.fillStyle = '#3a3d41'; g.beginPath(); g.arc(x + 44 + i * 100, y + ch - 36, 9, 0, 7); g.fill(); bar(g, x + 62 + i * 100, y + ch - 41, 28, 10, '#2a2d31'); }
     g.restore();
   },
   photo(g, X) {
     const s = X.s; cover(g, PH(s.a), 0, 0, W, H, 1.04 + .1 * X.p + X.pulse * .01, 0, 0); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, H); stars(g, X, false);
-    const L = wrapL(g, LY(s, 0), '700 34px ' + FONT, W - 80, 2); if (!L.length) return;
+    const L = wrapL(g, LY(s, 0, 1), '700 34px ' + FONT, W - 80, 2); if (!L.length) return;
     let mw = 0; L.forEach(l => { mw = Math.max(mw, g.measureText(l).width); }); const hp = E.out(cl((X.u - .15) / .3)), y0 = H - 190 - (L.length - 1) * 46;
     g.fillStyle = REDK; g.fillRect(W / 2 - mw / 2 - 14, y0 - 40, (mw + 28) * hp, L.length * 46 + 14);
     L.forEach((l, i) => txt(g, l, W / 2, y0 + i * 46, '700 34px ' + FONT, '#fff'));
@@ -585,7 +596,7 @@ function mkX(t, s) {
 const TR_T = .28;
 function draw(g, t) {
   if (!PLAN.length) buildPlan();
-  t = Math.max(0, Math.min(t, PLAN.total - .001)); const s = sceneAt(t), X = mkX(t, s), u = X.u, d = X.d, C = P();
+  t = Math.max(0, Math.min(t, PLAN.total - .001)); CURT = SONG ? SONG.start + t : 0; const s = sceneAt(t), X = mkX(t, s), u = X.u, d = X.d, C = P();
   if (s.k > 0 && u < TR_T && C.trans !== false) {
     const e = E.out(cl(u / TR_T)), r = 1 - e, pv = PLAN[s.k - 1], kind = (s.k + (s.ty.length)) % 4, cx = W / 2, cy = H / 2;
     g.save(); const o = mkX(pv.t1 - .001, pv);
@@ -793,7 +804,7 @@ async function applyPreset(id) {
 $('pre').querySelectorAll('button').forEach(b => b.onclick = () => applyPreset(b.dataset.p));
 try { const sp = localStorage.getItem('vk-pid'); if (PRESETS[sp]) PID = sp; } catch (e) {}
 applyPreset(PID);
-window.__vk = { draw: t => draw($('cv').getContext('2d'), t), S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start, match: SONG.match, D: SONG.D }, toggle };
+window.__vk = { ly: (k, t, i, f) => { CURT = SONG.start + t; return LY(PLAN[k], i, f); }, draw: t => draw($('cv').getContext('2d'), t), S: () => S, plan: () => PLAN, song: () => SONG && { bpm: SONG.bpm, start: SONG.start, match: SONG.match, D: SONG.D }, toggle };
 })();
 </script>
 </body>
