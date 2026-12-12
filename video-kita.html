@@ -94,8 +94,18 @@
     <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
     <label>Kualitas video</label>
     <div class="seg" id="qual" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-q="2" class="on">HD 1080p</button><button data-q="1">Hemat 540p</button></div>
-    <label for="lyr">Lirik lagu (satu baris satu kalimat)</label>
-    <textarea id="lyr" rows="5" maxlength="1500" placeholder="Tempel atau ketik liriknya di sini. Kosong = video tanpa teks." autocomplete="off"></textarea>
+    <label for="lyr">Lirik lagu (satu baris satu kalimat, atau berwaktu: [0:33.20] baris)</label>
+    <textarea id="lyr" rows="5" maxlength="5000" placeholder="Tempel atau ketik liriknya di sini. Kosong = video tanpa teks." autocomplete="off"></textarea>
+    <button class="btn ghost" id="guess" type="button" style="margin-top:.4rem">Tebak lirik dari lagu</button>
+    <button class="btn ghost" id="tapsync" type="button" style="margin-top:.4rem">Sinkron lirik pakai ketukan</button>
+    <div id="tp" class="hide" style="margin-top:.5rem;padding:.7rem;border:1px solid var(--line,#f1d9d6);border-radius:14px;text-align:center">
+      <p class="st" id="tpclock" style="margin:0">siap</p>
+      <p class="st" id="tpnow" style="min-height:2.4em;opacity:.6"></p>
+      <p id="tpnext" style="font-weight:800;font-size:17px;line-height:1.35;margin:.3rem 0 .6rem;min-height:2.6em;word-break:break-word"></p>
+      <button class="btn" id="tptap" type="button" style="width:100%;padding:1.1rem 0;font-size:15px">Mulai (putar lagu)</button>
+      <div class="row2" style="margin-top:.4rem"><button class="btn ghost" id="tpundo" type="button">Batalin 1</button><button class="btn ghost" id="tpstop" type="button">Selesai</button></div>
+    </div>
+    <p class="st" id="lyst"></p>
     <div class="row2">
       <div><label for="lstart">Mulai dari baris ke-</label><input type="text" id="lstart" inputmode="numeric" value="1" maxlength="3"></div>
       <div><label for="sstart">Lagu mulai dari detik</label><input type="text" id="sstart" inputmode="numeric" placeholder="otomatis" maxlength="4"></div>
@@ -315,9 +325,16 @@ function updOff() { $('offv').textContent = (OFF >= 0 ? '+' : '') + Math.round(O
 
 /* ═══ GAMBAR ═══ */
 const PH = i => IMGS[((i % IMGS.length) + IMGS.length) % IMGS.length], PE = i => S.picks[((i % S.picks.length) + S.picks.length) % S.picks.length];
-const lyr = () => (($('lyr').value || '').split('\n').map(x => x.trim()).filter(Boolean));
+const TAG = /^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*/;
+let LC = { v: null, a: [], t: null };
+function lyc() { const v = $('lyr').value || ''; if (LC.v === v) return LC; const a = [], t = []; v.split('\n').forEach(x => { const m = x.match(TAG), tx = x.replace(TAG, '').trim(); if (!tx) return; a.push(tx); if (m) t.push({ t: +m[1] * 60 + +m[2], x: tx }); }); LC = { v, a, t: t.length >= 2 ? t.sort((p, q) => p.t - q.t) : null }; return LC; }
+const lyr = () => lyc().a;
 const LSTART = () => Math.max(0, (parseInt($('lstart').value, 10) || 1) - 1);
-const LY = (s, i) => { const L = lyr(); return L.length && s.say ? L[(LSTART() + s.ly + i) % L.length] : ''; };
+const LY = (s, i) => {
+  if (!s.say) return ''; const c = lyc(); if (!c.a.length) return '';
+  if (c.t && SONG) { const ts = SONG.start + s.t0 + .35; let k = 0; for (let j = 0; j < c.t.length; j++) if (c.t[j].t <= ts) k = j; const l = c.t[k + i]; return l ? l.x : ''; }
+  return c.a[(LSTART() + s.ly + i) % c.a.length];
+};
 const CONS = { chat: 3, counter: 1, disc: 1, discface: 2, bars: 1, post: 1, status: 1, story: 1, library: 2, end: 2 };
 function cover(g, im, x, y, w, h, zoom, px, py) {
   const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom, dw = im.naturalWidth * s, dh = im.naturalHeight * s;
@@ -648,6 +665,64 @@ $('clr').onclick = () => { picked = []; saveP(); marks(); clearTimeout(tmPrep); 
 $('view').onclick = () => { $('cv').scrollIntoView({ behavior: 'smooth', block: 'center' }); play(); };
 $('rec').onclick = () => { if (window.VideoEncoder && window.Mp4Muxer && window.AudioEncoder !== undefined) render(); else setSt('st2', 'Browser HP ini belum bisa bikin video. Buka pakai Chrome terbaru.'); };
 $('share').onclick = async () => { try { await navigator.share({ files: [new File([outBlob], 'video-kita.mp4', { type: outType })], title: 'Video Kita' }); } catch (e) {} };
+
+/* ═══ TEBAK LIRIK (pengenalan suara di HP, hasilnya bisa dikoreksi) ═══ */
+async function loadAsr() {
+  const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/+esm'); tf.env.allowLocalModels = false;
+  const pipe = await tf.pipeline('automatic-speech-recognition', 'Xenova/whisper-base.en', { dtype: 'q8', device: 'wasm', progress_callback: pr => { if (pr && pr.status === 'progress' && pr.progress >= 0) setSt('lyst', 'Download model ' + Math.round(pr.progress) + '% (sekali aja, pakai WiFi)'); } });
+  return a => pipe(a, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
+}
+const tsFmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+function cleanLy(x) { return (x || '').replace(/\[[^\]]*\]|\([^)]*\)|[♪♫*]/g, ' ').replace(/\s+/g, ' ').trim(); }
+async function guessLy() {
+  if (busy) return; if (!SONG) { setSt('lyst', 'Pilih lagunya dulu di bawah.'); return; }
+  busy = true; $('guess').disabled = true;
+  try {
+    const st = SONG.start, D = Math.min(SONG.D + 1, SONG.buf.duration - st);
+    setSt('lyst', 'Nyiapin suara…');
+    const oc = new OfflineAudioContext(1, Math.ceil(D * 16000), 16000), src = oc.createBufferSource(); src.buffer = SONG.buf; src.connect(oc.destination); src.start(0, st, D);
+    const a16 = (await oc.startRendering()).getChannelData(0);
+    let asr = window.__ASR; if (!asr) { setSt('lyst', 'Nyiapin pengenal suara…'); asr = await loadAsr(); }
+    setSt('lyst', 'Lagi dengerin lagunya… bisa 1–3 menit, jangan ditutup.');
+    const out = await asr(a16), rows = []; let same = 0, last = '';
+    for (const c of (out && out.chunks) || []) { const x = cleanLy(c.text); if (x.length < 2 || !/[a-z]/i.test(x)) continue; if (x.toLowerCase() === last) { if (++same >= 2) continue; } else same = 0; last = x.toLowerCase(); rows.push({ t: st + ((c.timestamp && c.timestamp[0]) || 0), x }); }
+    if (rows.length < 2) { setSt('lyst', 'Liriknya nggak ketangkep (suara musiknya terlalu rame). Tempel manual aja ya.'); }
+    else { $('lyr').value = rows.map(r => '[' + tsFmt(r.t) + '] ' + r.x).join('\n'); $('lyr').dispatchEvent(new Event('input')); setSt('lyst', `Dapet ${rows.length} baris. Hasilnya tebakan, jadi cek dan benerin kalau ada yang salah ketik. Jangan hapus bagian [menit:detik]-nya.`); }
+  } catch (e) { setSt('lyst', 'Gagal: ' + ((e && e.message) || e) + '. Cek sinyal/WiFi terus coba lagi.'); }
+  busy = false; $('guess').disabled = false;
+}
+$('guess').onclick = guessLy;
+
+/* ═══ SINKRON LIRIK PAKAI KETUKAN (kayak sinkron.py) ═══ */
+let TP = null;
+function tpShow() {
+  if (!TP) return; const L = TP.lines, n = TP.t.length;
+  $('tpnow').textContent = n ? L[n - 1] : '~ intro ~'; $('tpnext').textContent = n < L.length ? L[n] : 'selesai ♥';
+  $('tptap').textContent = TP.on ? (n < L.length ? 'KETUK pas baris ini mulai dinyanyikan' : 'Selesai, tekan Selesai') : 'Mulai (putar lagu)';
+}
+function tpTick() { if (!TP || !TP.on) return; const t = TP.ac.currentTime - TP.t0; $('tpclock').textContent = tsFmt(Math.max(0, t)) + ` · baris ${Math.min(TP.t.length + 1, TP.lines.length)} dari ${TP.lines.length}`; if (t > TP.len) { tpEnd(); return; } TP.raf = requestAnimationFrame(tpTick); }
+function tpStart() {
+  const lines = lyr().slice(); if (!SONG) { setSt('lyst', 'Pilih lagunya dulu.'); return false; } if (lines.length < 2) { setSt('lyst', 'Tempel liriknya dulu (satu baris satu kalimat), mulai dari baris yang dinyanyikan pas template mulai.'); return false; }
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), st = Math.max(0, SONG.start - 1.5), len = Math.min(SONG.D + 3, SONG.buf.duration - st);
+  const src = ac.createBufferSource(); src.buffer = SONG.buf; src.connect(ac.destination); ac.resume(); const t0 = ac.currentTime + .15; src.start(t0, st, len);
+  TP = { on: true, ac, src, st, len, t0, lines, t: [], raf: 0 }; busy = true; tpShow(); tpTick(); return true;
+}
+function tpTap() {
+  if (!TP) { tpStart(); return; } if (!TP.on) return; if (TP.t.length >= TP.lines.length) { tpEnd(); return; }
+  TP.t.push(TP.st + (TP.ac.currentTime - TP.t0) - .15); tpShow(); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+function tpEnd() {
+  if (!TP) return; const T = TP; TP = null; T.on = false; cancelAnimationFrame(T.raf); try { T.src.stop(); } catch (e) {} try { T.ac.close(); } catch (e) {} busy = false;
+  $('tp').classList.add('hide'); $('tapsync').classList.remove('hide');
+  if (T.t.length < 2) { setSt('lyst', 'Ketukannya kurang (minimal 2 baris). Coba lagi.'); return; }
+  $('lyr').value = T.t.map((t, i) => '[' + tsFmt(Math.max(0, t)) + '] ' + T.lines[i]).join('\n'); $('lyr').dispatchEvent(new Event('input'));
+  setSt('lyst', `Tersimpan ${T.t.length} baris berwaktu. Klik "Lihat dulu" buat cek. Kalau kecepetan atau kelamaan, ulang sinkronnya.`);
+}
+$('tapsync').onclick = () => { if (busy) return; if (!SONG) { setSt('lyst', 'Pilih lagunya dulu.'); return; } if (lyr().length < 2) { setSt('lyst', 'Tempel liriknya dulu (satu baris satu kalimat).'); return; } $('tp').classList.remove('hide'); $('tapsync').classList.add('hide'); $('tpclock').textContent = 'siap'; $('tpnow').textContent = ''; $('tpnext').textContent = lyr()[0]; $('tptap').textContent = 'Mulai (putar lagu)'; setSt('lyst', ''); };
+$('tptap').onclick = tpTap;
+$('tpundo').onclick = () => { if (TP && TP.t.length) { TP.t.pop(); tpShow(); } };
+$('tpstop').onclick = () => { if (TP) tpEnd(); else { $('tp').classList.add('hide'); $('tapsync').classList.remove('hide'); } };
+document.addEventListener('keydown', e => { if (TP && e.code === 'Space') { e.preventDefault(); tpTap(); } else if (TP && e.code === 'Backspace') { $('tpundo').click(); } });
 const saveLy = () => { try { localStorage.setItem('vk-lyr' + sfx(), JSON.stringify({ l: $('lyr').value, s: $('lstart').value, t: $('sstart').value })); } catch (e) {} };
 let tmL = 0; ['lyr', 'lstart'].forEach(i => $(i).addEventListener('input', () => { saveLy(); clearTimeout(tmL); tmL = setTimeout(() => { if (IMGS.length && !busy) { buildPlan(); poster(); } }, 200); }));
 $('sstart').addEventListener('change', () => { saveLy(); if (SONG) SONG.fit = null; if (IMGS.length && !busy) { buildPlan(); poster(); } });
