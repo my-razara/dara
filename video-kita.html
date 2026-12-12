@@ -85,6 +85,8 @@
   <div class="card">
     <h2>2 · Atur</h2>
     <div class="seg" id="dur"><button data-d="10">10 dtk</button><button data-d="15" class="on">15 dtk</button><button data-d="30">30 dtk</button></div>
+    <label>Kualitas video</label>
+    <div class="seg" id="qual" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-q="2" class="on">HD 1080p</button><button data-q="1">Hemat 540p</button></div>
     <label for="ttl">Judul di awal</label>
     <input type="text" id="ttl" maxlength="26" value="Razan & Dara" autocomplete="off">
     <label for="msg">Tulisan penutup</label>
@@ -131,7 +133,7 @@ const thumb = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
 const thumbAlt = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const E = { out: t => 1 - Math.pow(1 - t, 3), back: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 };
-let DUR = 15, S = { picks: [] }, IMGS = [], busy = false, raf = 0, lastUrl = '', BEATS = [], PLAN = [], SONG = null, BD = 60 / 86, OFF = 0, MUL = 1;
+let QS = 2, DUR = 15, S = { picks: [] }, IMGS = [], busy = false, raf = 0, lastUrl = '', BEATS = [], PLAN = [], SONG = null, BD = 60 / 86, OFF = 0, MUL = 1;
 const cache = new Map();
 function readMem() { try { return JSON.parse(localStorage.getItem('mem-idx')); } catch (e) { return null; } }
 function hariKe(d) { const a = new Date(JADIAN + 'T00:00:00'), b = d ? new Date(d + 'T00:00:00') : new Date(); if (!d) b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); }
@@ -192,7 +194,7 @@ async function prep() {
   $('c-prev').classList.remove('hide'); $('rec').disabled = $('view').disabled = true; setSt('st2', 'Nyiapin foto…');
   try { await document.fonts.load('700 40px Poppins'); } catch (e) {}
   const want = picked.slice();
-  await Promise.all(want.map(async e => { if (!cache.has(e.id)) { const im = await loadImg(thumb(e.id, 900), thumbAlt(e.id, 900)); if (im) cache.set(e.id, im); } }));
+  await Promise.all(want.map(async e => { if (!cache.has(e.id)) { const im = await loadImg(thumb(e.id, 1280), thumbAlt(e.id, 1280)); if (im) cache.set(e.id, im); } }));
   if (want.length !== picked.length || want.some((e, i) => picked[i] !== e)) return;
   const ok = want.filter(e => cache.has(e.id));
   if (ok.length < MINP) { setSt('st2', 'Fotonya belum kebuka, cek sinyal terus coba lagi.'); return; }
@@ -404,7 +406,7 @@ async function play() {
   function fin() { busy = false; try { ac && ac.close(); } catch (e) {} lock(false); setSt('st2', 'Kalau udah pas, tekan Bikin video. (Preview bisa agak patah di HP, hasil akhirnya mulus.)'); poster(); }
   raf = requestAnimationFrame(f);
 }
-function lock(v) { ['rec', 'view', 'offm', 'offp', 'clk'].forEach(i => $(i).disabled = v); $('mul').querySelectorAll('button').forEach(b => b.disabled = v); $('dur').querySelectorAll('button').forEach(b => b.disabled = v); }
+function lock(v) { ['rec', 'view', 'offm', 'offp', 'clk'].forEach(i => $(i).disabled = v); $('qual').querySelectorAll('button').forEach(b => b.disabled = v); $('mul').querySelectorAll('button').forEach(b => b.disabled = v); $('dur').querySelectorAll('button').forEach(b => b.disabled = v); }
 async function clicks() {
   if (busy || !SONG) return; busy = true; lock(true);
   const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); await ac.resume();
@@ -422,18 +424,19 @@ async function render() {
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { window.__wl = w; }).catch(() => {}); } catch (e) {}
   const g = $('cv').getContext('2d'), D = PLAN.D, FPS = 30, N = Math.round(D * FPS);
   try {
-    const vb = { width: W, height: H, bitrate: 5e6, framerate: FPS };
-    const vsel = await pickCfg('v', [['avc', 'avc1.42001f'], ['avc', 'avc1.4d001f'], ['vp9', 'vp09.00.10.08']], vb);
+    const RW = W * QS, RH = H * QS, vb = { width: RW, height: RH, bitrate: QS > 1 ? 10e6 : 5e6, framerate: FPS };
+    const vsel = await pickCfg('v', QS > 1 ? [['avc', 'avc1.640028'], ['avc', 'avc1.4d0028'], ['avc', 'avc1.42002a'], ['vp9', 'vp09.00.40.08']] : [['avc', 'avc1.42001f'], ['avc', 'avc1.4d001f'], ['vp9', 'vp09.00.10.08']], vb);
+    const rc = document.createElement('canvas'); rc.width = RW; rc.height = RH; const rg = rc.getContext('2d');
     if (!vsel) throw new Error('novideo');
     let asel = null, nch = 2, sr = 48000;
     if (SONG) { sr = SONG.buf.sampleRate; nch = Math.min(2, SONG.buf.numberOfChannels); asel = await pickCfg('a', [['aac', 'mp4a.40.2'], ['opus', 'opus']], { numberOfChannels: nch, sampleRate: sr, bitrate: 128000 }); }
-    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: vsel[0], width: W, height: H }, audio: asel ? { codec: asel[0], numberOfChannels: nch, sampleRate: sr } : undefined, fastStart: 'in-memory' });
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: vsel[0], width: RW, height: RH }, audio: asel ? { codec: asel[0], numberOfChannels: nch, sampleRate: sr } : undefined, fastStart: 'in-memory' });
     let err = null;
     const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { err = e; } });
     venc.configure(Object.assign({ codec: vsel[1], latencyMode: 'quality' }, vb, vsel[0] === 'avc' ? { avc: { format: 'avc' } } : {}));
     for (let i = 0; i < N; i++) {
       if (err) throw err;
-      draw(g, i / FPS - OFF); const vf = new VideoFrame($('cv'), { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      rg.setTransform(QS, 0, 0, QS, 0, 0); draw(rg, i / FPS - OFF); if (i % 15 === 0) g.drawImage(rc, 0, 0, W, H); const vf = new VideoFrame(rc, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(vf, { keyFrame: i % 60 === 0 }); vf.close();
       while (venc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
       if (i % 6 === 0) { const p = i / N * (asel ? .9 : 1); bar.firstElementChild.style.width = (p * 100) + '%'; setSt('st2', `Bikin video… ${Math.round(p * 100)}% (jangan pindah layar)`); await new Promise(r => setTimeout(r, 0)); }
@@ -472,6 +475,7 @@ function result(blob, type) {
 
 /* ═══ TOMBOL ═══ */
 $('dur').querySelectorAll('button').forEach(b => b.onclick = () => { if (busy) return; DUR = +b.dataset.d; $('dur').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); marks(); if (IMGS.length) { buildPlan(); poster(); setSt('st2', `Durasi ${Math.round(PLAN.total)} detik · ${S.picks.length} foto`); } });
+$('qual').querySelectorAll('button').forEach(b => b.onclick = () => { QS = +b.dataset.q; $('qual').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('mul').querySelectorAll('button').forEach(b => b.onclick = () => { MUL = +b.dataset.m; $('mul').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (IMGS.length) { buildPlan(); poster(); } });
 $('song').onchange = e => loadSong(e.target.files[0]);
 $('offm').onclick = () => { OFF = Math.max(-.4, OFF - .02); updOff(); if (IMGS.length) poster(); };
