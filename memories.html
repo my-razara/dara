@@ -397,7 +397,7 @@ async function loadRandom(fresh) {
 }
 const BATCH = 36;
 function cellHTML(it, i) { return `<div class="cell skel" data-i="${i}"><img loading="lazy" decoding="async" src="${thumb(it.id, 360)}" data-alt="${thumbAlt(it.id, 360)}" alt="" onload="imgLoaded(this)" onerror="imgFail(this)"><span class="broken">${it.type === 'video' ? '🎬' : '🖼️'}</span>${it.type === 'video' ? '<div class="vid"><span>▶</span></div>' : ''}</div>`; }
-const byNew = arr => arr.map((x, i) => [x, i]).sort((a, b) => { const p = a[0].date || '', q = b[0].date || ''; return p === q ? a[1] - b[1] : !p ? 1 : !q ? -1 : p < q ? 1 : -1; }).map(x => x[0]);
+const byNew = arr => { const k = x => x.at || (x.date ? Date.parse(x.date) : 0) || 0; return arr.map((x, i) => [x, i]).sort((a, b) => k(b[0]) - k(a[0]) || a[1] - b[1]).map(x => x[0]); };
 function renderGrid(el, items, title) {
   if (title === '🎲 Random') items = byNew(items);
   if (el._obs) el._obs.disconnect();
