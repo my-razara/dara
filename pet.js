@@ -41,8 +41,8 @@
   const STATS = [['k', '🍗', 'Kenyang'], ['s', '💗', 'Senang'], ['b', '🛁', 'Bersih'], ['e', '⚡', 'Energi']];
   const DECAY = { k: 7, s: 5, b: 3, e: 4 };          // turun per jam
   const ACTS = { makan: '🍗', elus: '🤲', mandi: '🛁', main: '🎾', tidur: '🌙' };
-  const ACTN = { makan: 'ngasih makan', elus: 'ngelus', mandi: 'mandiin', main: 'ngajak main', tidur: 'nidurin', hadiah: 'nyelesaiin tantangan 🏆 bareng', bangun: 'bangunin', obat: 'ngasih obat', panggil: 'manggil pulang', olahraga: 'olahraga bareng' };
-  const ACTI = { hadiah: '🏆', bangun: '☀️', obat: '💊', panggil: '📣', olahraga: '🏃' };   // ikon riwayat buat aksi di luar ACTS
+  const ACTN = { makan: 'ngasih makan', elus: 'ngelus', mandi: 'mandiin', main: 'ngajak main', tidur: 'nidurin', hadiah: 'nyelesaiin tantangan 🏆 bareng', bangun: 'bangunin', obat: 'ngasih obat', panggil: 'manggil pulang', liburan: 'ngajak liburan', jemput: 'jemput pulang liburan', olahraga: 'olahraga bareng' };
+  const ACTI = { hadiah: '🏆', bangun: '☀️', obat: '💊', panggil: '📣', liburan: '✈️', jemput: '🎁', olahraga: '🏃' };   // ikon riwayat buat aksi di luar ACTS
   // 🤒 dicuekin >24 jam → sakit · 🧳 >48 jam → kabur ke rumah nenek
   const SICK = 24 * H, AWAY = 48 * H, OBAT = 15;
 
@@ -69,8 +69,8 @@
     const fit = cfg.fit || legacyFit(cfg.acc), col = cfg.col || 'asli';
     const own = [...new Set(rows.flatMap(r => r.own || []))], coins = COIN0 + rows.reduce((s, r) => s + (r.ce || 0) - (r.sp || 0), 0);
     const tw = {}, call = {}; rows.forEach(r => { tw[r.w] = r.t || 0; call[r.w] = r.call || 0; });
-    const dk = rows.filter(r => r.dk).sort((a, b) => (b.dk.t || 0) - (a.dk.t || 0))[0], sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
-    return { a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {} };
+    const tp = rows.filter(r => r.trip).sort((a, b) => (b.trip.t || 0) - (a.trip.t || 0))[0], svs = [...new Set(rows.flatMap(r => r.sv || []))], dk = rows.filter(r => r.dk).sort((a, b) => (b.dk.t || 0) - (a.dk.t || 0))[0], sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
+    return { a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {}, trip: tp ? tp.trip : null, sv: svs };
   }
   function legacyFit(acc) { const it = ITEMS.find(x => x.k === acc); return it ? { [it.s]: it.k } : {}; }
   // nilai sekarang setelah dikurangin waktu
@@ -107,6 +107,7 @@
   // perasaan & gelembung omongan
   function mood(st) {
     const v = now(st), nm = st.n || 'Dia', sk = sick(st);
+    { const tr = trip(st); if (tr) return { f: 'biasa', t: tr.done ? `✈️ ${nm} udah sampe rumah lagi! Jemput oleh-olehnya 🎁` : `✈️ ${nm} lagi liburan ke ${tr.d.n} ${tr.d.e} · pulang ±${Math.max(1, Math.round((tr.until - Date.now()) / 6e4))} menit lagi` }; }
     if (away(st)) return { f: 'kabur', t: `🧳 ${nm} kabur ke rumah nenek… ga ada yang ngurus 2 hari. Panggil pulang bareng yuk` };
     if (asleep(st)) return { f: 'tidur', t: sk ? `${nm} bobo, badannya masih anget 🤒` : `${nm} lagi bobo… sstt 💤` };
     if (sk) return { f: 'sakit', t: `🤒 ${nm} lagi sakit… kasih obat 💊 atau rawat bareng ya` };
@@ -151,6 +152,7 @@
     const w = me(), v = now(st), nm = st.n || 'Dia', A = animal(st.a);
     let sleep = st.sleep || 0, gain = 10, msg = '', spend = 0, cure = 0;
     if (away(st)) return { ok: false, msg: `${nm} lagi di rumah nenek 🧳 panggil pulang dulu yuk` };
+    if (trip(st)) return { ok: false, msg: `${nm} lagi liburan ✈️ tunggu pulang dulu ya` };
     const sk = sick(st), o = w === 'Razan' ? 'Dara' : 'Razan';
     if (name === 'main' && sk) return { ok: false, msg: `${nm} lagi sakit 🤒 belum kuat main. Kasih obat atau rawat bareng dulu` };
     if (asleep(st) && !['tidur', 'bangun', 'obat'].includes(name)) {
@@ -278,8 +280,36 @@
     if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
     save(w, row);
   }
+
+  // ✈️ liburan: bayar koin, peliharaan pergi beberapa jam, pulang bawa koin + oleh-oleh
+  const LIB = { pantai: { e: '🏖️', n: 'Pantai', p: 100, h: 2, r: [120, 160], sv: ['🐚', '🦀', '🌴'] }, gunung: { e: '⛰️', n: 'Gunung', p: 200, h: 4, r: [250, 330], sv: ['🌲', '🍄', '🦌'] }, kota: { e: '🏙️', n: 'Kota', p: 300, h: 6, r: [380, 500], sv: ['🎡', '🍰', '🛍️'] } };
+  function trip(st) { const t = st && st.trip; if (!t || t.fin || !LIB[t.k]) return null; return { k: t.k, d: LIB[t.k], until: t.until, done: Date.now() >= t.until }; }
+  function libur(k) {
+    const st = state(); if (!st) return { ok: false, msg: 'Adopsi dulu yuk 🐾' };
+    const nm = st.n || 'Dia', d = LIB[k]; if (!d) return { ok: false, msg: 'Tujuannya ga ada' };
+    if (away(st)) return { ok: false, msg: `${nm} lagi di rumah nenek 🧳 panggil pulang dulu` };
+    if (trip(st)) return { ok: false, msg: `${nm} lagi liburan ✈️` };
+    if (sick(st)) return { ok: false, msg: `${nm} lagi sakit 🤒 sembuhin dulu baru liburan` };
+    if (st.coins < d.p) return { ok: false, msg: `Koinnya kurang ${d.p - st.coins} 🪙` };
+    const w = me(), old = rowOf(w) || {}, T = Date.now();
+    const row = Object.assign({}, old, { sp: (old.sp || 0) + d.p, trip: { k, until: T + d.h * H, t: T, by: w }, log: (old.log || []).concat([['liburan', T]]).slice(-6) });
+    if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
+    save(w, row);
+    try { window.Push && Push.notify({ title: `${animal(st.a).e} ${nm} berangkat liburan ${d.e}`, body: `${w} ngajak ${nm} liburan ke ${d.n}. Pulang ±${d.h} jam lagi`, url: 'peliharaan.html', tag: 'pet' }); } catch (e) {}
+    return { ok: true, msg: `✈️ ${nm} berangkat ke ${d.n} ${d.e} −${d.p} 🪙` };
+  }
+  function jemput() {
+    const st = state(), tr = trip(st); if (!tr) return { ok: false, msg: 'Lagi ga liburan kok' };
+    const nm = st.n || 'Dia'; if (!tr.done) return { ok: false, msg: `${nm} belum pulang, ±${Math.max(1, Math.round((tr.until - Date.now()) / 6e4))} menit lagi ⏳` };
+    const d = tr.d, w = me(), old = rowOf(w) || {}, T = Date.now(), v = now(st), up = x => Math.min(100, x + 20);
+    const coin = d.r[0] + Math.floor(Math.random() * (d.r[1] - d.r[0] + 1)), sv = d.sv[Math.floor(Math.random() * d.sv.length)];
+    const row = Object.assign({}, old, { trip: Object.assign({}, st.trip, { fin: 1, t: T }), ce: (old.ce || 0) + coin, xp: (old.xp || 0) + 15, sv: [...new Set((old.sv || []).concat(sv))], v: { k: up(v.k), s: up(v.s), b: up(v.b), e: up(v.e) }, t: T, log: (old.log || []).concat([['jemput', T]]).slice(-6) });
+    if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
+    save(w, row);
+    return { ok: true, back: true, sv, coin, msg: `🏠 ${nm} pulang dari ${d.n}! Bawa ${sv} + ${coin} 🪙` };
+  }
   function wear(slot, k) { const st = state(); if (!st || (k && !owns(st, k))) return false; const fit = Object.assign({}, st.fit); if (k) fit[slot] = k; else delete fit[slot]; setup({ fit }); }
   function today0() { return ymd(new Date()); }
-  window.Pet = { DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
+  window.Pet = { LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
   setTimeout(tellSW, 1500);
 })();
