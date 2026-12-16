@@ -33,7 +33,28 @@
     { k: 'piyama', s: 'body', e: '🌙', n: 'Piyama', p: 50 }, { k: 'gaun', s: 'body', e: '👗', n: 'Gaun', p: 75 }, { k: 'overall', s: 'body', e: '👖', n: 'Overall Jeans', p: 60 }, { k: 'superhero', s: 'body', e: '🦸', n: 'Superhero', p: 85 },
     { k: 'syal', s: 'neck', e: '🧣', n: 'Syal', lv: 6 }, { k: 'dasi', s: 'neck', e: '👔', n: 'Dasi', p: 45 }, { k: 'dasikupu', s: 'neck', e: '🎗️', n: 'Dasi Kupu', p: 40 }, { k: 'lonceng', s: 'neck', e: '🔔', n: 'Kalung Lonceng', p: 35 },
     { k: 'mutiara', s: 'neck', e: '📿', n: 'Kalung Mutiara', p: 70 }, { k: 'medali', s: 'neck', e: '🏅', n: 'Medali', p: 60 },
-    { k: 'sayap', s: 'back', e: '🪽', n: 'Sayap Malaikat', st: 14 }, { k: 'kupu', s: 'back', e: '🦋', n: 'Sayap Kupu', p: 80 }, { k: 'ransel', s: 'back', e: '🎒', n: 'Ransel', p: 55 }, { k: 'jubah', s: 'back', e: '🦹', n: 'Jubah', p: 70 }, { k: 'balon', s: 'back', e: '🎈', n: 'Balon', p: 45 }
+    { k: 'sayap', s: 'back', e: '🪽', n: 'Sayap Malaikat', st: 14 }, { k: 'kupu', s: 'back', e: '🦋', n: 'Sayap Kupu', p: 80 }, { k: 'ransel', s: 'back', e: '🎒', n: 'Ransel', p: 55 }, { k: 'jubah', s: 'back', e: '🦹', n: 'Jubah', p: 70 }, { k: 'balon', s: 'back', e: '🎈', n: 'Balon', p: 45 },
+    { k: 'santa', s: 'top', e: '🎅', n: 'Topi Santa', p: 60 },
+    { k: 'cowboy', s: 'top', e: '🤠', n: 'Topi Cowboy', p: 70 },
+    { k: 'bandana', s: 'top', e: '🏴‍☠️', n: 'Bandana Merah', p: 50 },
+    { k: 'telinga', s: 'top', e: '🐱', n: 'Bando Telinga', p: 55 },
+    { k: 'jamur', s: 'top', e: '🍄', n: 'Topi Jamur', p: 65 },
+    { k: 'bulatpink', s: 'eye', e: '💗', n: 'Kacamata Pink', p: 40 },
+    { k: 'bajak', s: 'eye', e: '☠️', n: 'Penutup Mata', p: 45 },
+    { k: 'persegi', s: 'eye', e: '🤓', n: 'Kacamata Kotak', p: 40 },
+    { k: 'kaosbiru', s: 'body', e: '👕', n: 'Kaos Biru', p: 30 },
+    { k: 'kaoskuning', s: 'body', e: '🌻', n: 'Kaos Kuning', p: 30 },
+    { k: 'flanel', s: 'body', e: '🟥', n: 'Kemeja Flanel', p: 55 },
+    { k: 'sweaterhijau', s: 'body', e: '🟩', n: 'Sweater Hijau', p: 60 },
+    { k: 'jerseybiru', s: 'body', e: '🏀', n: 'Jersey Biru', p: 65 },
+    { k: 'kaosbintang', s: 'body', e: '⭐', n: 'Kaos Bintang', p: 50 },
+    { k: 'syalbiru', s: 'neck', e: '🧣', n: 'Syal Biru', p: 45 },
+    { k: 'bandanaleher', s: 'neck', e: '🟦', n: 'Bandana Leher', p: 40 },
+    { k: 'kalungbintang', s: 'neck', e: '🌠', n: 'Kalung Bintang', p: 60 },
+    { k: 'kalunghati', s: 'neck', e: '💖', n: 'Kalung Hati', p: 60 },
+    { k: 'ranselpink', s: 'back', e: '🎒', n: 'Ransel Pink', p: 55 },
+    { k: 'jubahbiru', s: 'back', e: '🦸', n: 'Jubah Biru', p: 70 },
+    { k: 'balonbiru', s: 'back', e: '🔵', n: 'Balon Biru', p: 45 }
   ];
   const FUR = [['asli', 'Asli', 0], ['putih', 'Putih', 40], ['abu', 'Abu', 40], ['cokelat', 'Cokelat', 40], ['hitam', 'Hitam', 40], ['pink', 'Pink', 50], ['biru', 'Biru', 50], ['ungu', 'Ungu', 50], ['mint', 'Mint', 50], ['kuning', 'Kuning', 50]];
   const COIN0 = 100;   // modal awal koin buat berdua
