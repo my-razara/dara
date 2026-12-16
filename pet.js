@@ -270,7 +270,7 @@
     mandi: { w: [['asli', 'Biru', 'linear-gradient(180deg,#dcefff 0 64%,#b9dcf2 64% 100%)', 0], ['mint', 'Mint', 'linear-gradient(180deg,#d9f5ec 0 64%,#a9dccd 64% 100%)', 80], ['pink', 'Pink', 'linear-gradient(180deg,#ffe3f0 0 64%,#f2bcd2 64% 100%)', 80], ['ungu', 'Ungu', 'linear-gradient(180deg,#e9e0ff 0 64%,#c5b6ea 64% 100%)', 120]], f: [['sabun', '🧼', 'Sabun', 70], ['handuk', '🧺', 'Keranjang', 90], ['lilin', '🕯️', 'Lilin', 110], ['bunga', '🌸', 'Bunga', 150]] },
     main: { w: [['asli', 'Cerah', 'linear-gradient(180deg,#cdefff 0 60%,#a9db98 60% 100%)', 0], ['sore', 'Sore', 'linear-gradient(180deg,#ffe0b8 0 60%,#a9c98a 60% 100%)', 90], ['malam', 'Malam', 'linear-gradient(180deg,#5b6aa8 0 60%,#6f9a6a 60% 100%)', 120], ['salju', 'Salju', 'linear-gradient(180deg,#e8f2ff 0 60%,#f6f9ff 60% 100%)', 120]], f: [['bola', '⚽', 'Bola', 70], ['balon', '🎈', 'Balon', 90], ['tenda', '⛺', 'Tenda', 150], ['piala', '🏆', 'Piala', 200]] }
   };
-  const DSLOT = ['left:5%;top:9%', 'right:5%;top:9%', 'left:4%;bottom:5%', 'right:4%;bottom:5%'];
+  const DSLOT = [[4, 8], [76, 8], [4, 74], [76, 74]];   // posisi awal perabot (% kiri, % atas); bisa digeser sendiri
   const dekPrice = k => { const m = /^dk:(\w+):([wf]):(\w+)$/.exec(k); if (!m || !DEK[m[1]]) return null; const l = DEK[m[1]][m[2]].find(x => x[0] === m[3]); return l ? l[m[2] === 'w' ? 3 : 3] : null; };
   function dekOwn(st, k) { const p = dekPrice(k); return p === 0 || (st.own || []).includes(k); }
   function setDk(mut) {

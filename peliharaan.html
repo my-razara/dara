@@ -75,6 +75,7 @@
   .room .v3{position:absolute;inset:0;z-index:2}
   .room .deco{position:absolute;inset:0;pointer-events:none;z-index:1}
   .room .deco>*{position:absolute}
+  .room.edit .deco{z-index:4}.room.edit .deco>.dk{pointer-events:auto;cursor:grab;touch-action:none;outline:1.5px dashed rgba(193,122,111,.7);outline-offset:3px;border-radius:6px}.room.edit .deco>.dk.drag{cursor:grabbing;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25));transform:scale(1.15)}
   .room .deco>.dk{font-size:clamp(22px,8vw,34px);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
   .opt .sw2{height:26px;border-radius:8px;margin:0 .25rem .2rem;border:1px solid rgba(0,0,0,.08)}
   .dkh{font-size:11px;font-weight:600;color:var(--muted);margin:.2rem .1rem .4rem}
@@ -285,7 +286,7 @@ function build() {
     <div class="panel" id="panel"></div>
     <div class="bar" id="bar"><button data-p="lemari">👗 Lemari</button><button data-p="dekor">🏠 Dekor</button><button data-p="libur">✈️ Liburan</button><button data-p="riwayat">📒 Riwayat</button><button data-p="ganti">⚙️ Ganti</button></div>`;
   $('bar').querySelectorAll('button').forEach(b => b.onclick = () => { if (busy) return; panel = panel === b.dataset.p ? 'room' : b.dataset.p; preview = null; dpv = null; paint(); if (panel !== 'room') $('room').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  bindRub(); built = true;
+  bindRub(); bindDrag(); built = true;
   if (v3state === 'ok') mount3D();
 }
 const DECO = {
@@ -323,8 +324,9 @@ function paintStage(st) {
   r.className = 'room r-' + room + (night && room === 'kamar' ? ' night' : '');
   const dk = dkView(st), th = (Pet.DEK[room].w.find(x => x[0] === dk.w[room]) || Pet.DEK[room].w[0]);
   r.style.background = th[0] === 'asli' ? '' : th[2];
-  const fl = Pet.DEK[room].f.map((f, i) => [f, i]).filter(([f]) => dkOn(st, dk, `dk:${room}:f:${f[0]}`)), sig = room + fl.map(x => x[0][0]).join();
-  if ($('deco').dataset.r !== sig) { $('deco').innerHTML = DECO[room] + fl.map(([f, i]) => `<span class="dk" style="${Pet.DSLOT[i]}">${f[1]}</span>`).join(''); $('deco').dataset.r = sig; }
+  const fl = Pet.DEK[room].f.map((f, i) => [f, i]).filter(([f]) => dkOn(st, dk, `dk:${room}:f:${f[0]}`)), pos = (f, i) => ((dk.pos || {})[`dk:${room}:f:${f[0]}`]) || Pet.DSLOT[i], sig = room + fl.map(([f, i]) => f[0] + pos(f, i).join('_')).join();
+  r.classList.toggle('edit', panel === 'dekor');
+  if ($('deco').dataset.r !== sig) { $('deco').innerHTML = DECO[room] + fl.map(([f, i]) => `<span class="dk" data-k="dk:${room}:f:${f[0]}" style="left:${pos(f, i)[0]}%;top:${pos(f, i)[1]}%">${f[1]}</span>`).join(''); $('deco').dataset.r = sig; }
   $('bub').innerHTML = md.t;
   $('zz').innerHTML = md.f === 'kabur' || Pet.trip(st) ? '<span class="gone">🧳</span>' : night ? '<span class="zz">💤</span>' : '';
   const lk = look(st);
@@ -410,8 +412,9 @@ setInterval(() => { if (panel === 'libur') { const st = Pet.state(); if (st && P
 function paintDekor(st) {
   const P = $('panel'), D = Pet.DEK[room], dk = st.dk || {}, name = ROOMS.find(x => x[0] === room)[2];
   const wOn = (dk.w && dk.w[room]) || 'asli';
-  let html = `<p class="dkh">🏠 Dekor ${name} · koin 🪙 ${Math.max(0, st.coins)}</p><p class="dkh" style="margin-top:0">Warna ruangan</p><div class="grid">${D.w.map(([id, n, css, p]) => { const k = `dk:${room}:w:${id}`, own = Pet.dekOwn(st, k); return `<button class="opt ${wOn === id && !dpv ? 'on' : ''} ${dpv === k ? 'pv' : ''}" data-d="${k}"><div class="sw2" style="background:${css}"></div><span class="nm2">${n}</span><small>${own ? (wOn === id ? '✓ dipakai' : 'punya') : '🪙 ' + p}</small></button>`; }).join('')}</div>
+  let html = `<p class="dkh">🏠 Dekor ${name} · koin 🪙 ${Math.max(0, st.coins)}</p><p class="dkh" style="margin-top:0;font-weight:500">✋ Perabot yang udah dibeli bisa digeser langsung di ruangan ke mana aja.</p><p class="dkh" style="margin-top:0">Warna ruangan</p><div class="grid">${D.w.map(([id, n, css, p]) => { const k = `dk:${room}:w:${id}`, own = Pet.dekOwn(st, k); return `<button class="opt ${wOn === id && !dpv ? 'on' : ''} ${dpv === k ? 'pv' : ''}" data-d="${k}"><div class="sw2" style="background:${css}"></div><span class="nm2">${n}</span><small>${own ? (wOn === id ? '✓ dipakai' : 'punya') : '🪙 ' + p}</small></button>`; }).join('')}</div>
     <p class="dkh" style="margin-top:.7rem">Perabot</p><div class="grid">${D.f.map(([id, e, n, p]) => { const k = `dk:${room}:f:${id}`, own = Pet.dekOwn(st, k), off = (dk.off || []).includes(k); return `<button class="opt ${own && !off && !dpv ? 'on' : ''} ${dpv === k ? 'pv' : ''}" data-d="${k}"><span style="font-size:1.4rem;display:block">${e}</span><span class="nm2">${n}</span><small>${own ? (off ? 'disimpan' : '✓ dipajang') : '🪙 ' + p}</small></button>`; }).join('')}</div>`;
+  html += `<button class="lib" id="dk-reset" style="margin:.6rem 0 0;justify-content:center;font-size:11.5px;padding:.5rem">↺ Balikin posisi perabot ${name}</button>`;
   let bb = ''; if (dpv) { const p = Pet.dekPrice(dpv); bb = `<div class="buybar"><p><b>Lagi dicobain</b><br>Koin 🪙 ${Math.max(0, st.coins)}</p><button class="b0" id="pv-x">Batal</button><button class="b1" id="pv-buy">Beli 🪙 ${p}</button></div>`; }
   P.innerHTML = html + bb;
   P.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
@@ -421,6 +424,7 @@ function paintDekor(st) {
     if (m[2] === 'w') Pet.setDk(d => { d.w[m[1]] = m[3]; }); else Pet.setDk(d => { d.off = d.off.includes(k) ? d.off.filter(x => x !== k) : d.off.concat(k); });
     if (V) V.react('giggle'); paint();
   });
+  const rs = $('dk-reset'); if (rs) rs.onclick = () => { Pet.setDk(d => { Object.keys(d.pos || {}).forEach(k => { if (k.startsWith('dk:' + room + ':')) delete d.pos[k]; }); }); toast('Posisi dibalikin 👌'); paint(); };
   const x = $('pv-x'); if (x) x.onclick = () => { dpv = null; paint(); };
   const by = $('pv-buy'); if (by) by.onclick = () => {
     const k = dpv, r = Pet.buy(k); toast(r.msg);
@@ -494,6 +498,25 @@ function renderSetup(first, st) {
 
 // ── efek ──
 function fx(ch, x, y) { const r = $('room'); if (!r) return; const e = document.createElement('span'); e.className = 'fx'; e.textContent = ch; e.style.left = x + 'px'; e.style.top = y + 'px'; r.appendChild(e); setTimeout(() => e.remove(), 1100); }
+function bindDrag() {
+  const room = $('room'); let cur = null, ox = 0, oy = 0;
+  room.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('.dk'); if (!el || panel !== 'dekor' || el.dataset.k === dpv) return;
+    const r = el.getBoundingClientRect(); cur = el; ox = e.clientX - r.left; oy = e.clientY - r.top; el.classList.add('drag');
+    try { el.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault();
+  });
+  room.addEventListener('pointermove', e => {
+    if (!cur) return; const b = room.getBoundingClientRect(), w = cur.offsetWidth, h = cur.offsetHeight;
+    const x = Math.max(0, Math.min(b.width - w, e.clientX - b.left - ox)), y = Math.max(0, Math.min(b.height - h, e.clientY - b.top - oy));
+    cur.style.left = (x / b.width * 100).toFixed(1) + '%'; cur.style.top = (y / b.height * 100).toFixed(1) + '%'; e.preventDefault();
+  });
+  const end = () => {
+    if (!cur) return; const el = cur, k = el.dataset.k; cur = null; el.classList.remove('drag');
+    const pos = [parseFloat(el.style.left), parseFloat(el.style.top)]; vib(8);
+    Pet.setDk(d => { d.pos = d.pos || {}; d.pos[k] = pos; });
+  };
+  room.addEventListener('pointerup', end); room.addEventListener('pointercancel', end);
+}
 function petBox() {
   const r = $('room'); if (!r) return null; const b = r.getBoundingClientRect();
   if (V) { const h = V.screenPos('head'); return { x: h.x, y: h.y + b.height * .12, w: b.width * .34, h: b.height * .62, mx: V.screenPos('mouth') }; }
