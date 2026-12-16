@@ -69,8 +69,8 @@
     const fit = cfg.fit || legacyFit(cfg.acc), col = cfg.col || 'asli';
     const own = [...new Set(rows.flatMap(r => r.own || []))], coins = COIN0 + rows.reduce((s, r) => s + (r.ce || 0) - (r.sp || 0), 0);
     const tw = {}, call = {}; rows.forEach(r => { tw[r.w] = r.t || 0; call[r.w] = r.call || 0; });
-    const sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
-    return { a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure };
+    const dk = rows.filter(r => r.dk).sort((a, b) => (b.dk.t || 0) - (a.dk.t || 0))[0], sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
+    return { a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {} };
   }
   function legacyFit(acc) { const it = ITEMS.find(x => x.k === acc); return it ? { [it.s]: it.k } : {}; }
   // nilai sekarang setelah dikurangin waktu
@@ -233,7 +233,7 @@
   function ownsFur(st, c) { const f = FUR.find(x => x[0] === c); return !!f && (!f[2] || (st.own || []).includes('fur:' + c)); }
   function buy(k) {
     const st = state(); if (!st) return { ok: false, msg: 'Adopsi dulu yuk 🐾' };
-    const fur = k.startsWith('fur:'), it = fur ? null : itemOf(k), price = fur ? (FUR.find(x => 'fur:' + x[0] === k) || [])[2] : it && it.p;
+    const fur = k.startsWith('fur:'), dk = k.startsWith('dk:'), it = fur || dk ? null : itemOf(k), price = dk ? dekPrice(k) : fur ? (FUR.find(x => 'fur:' + x[0] === k) || [])[2] : it && it.p;
     if (!price) return { ok: false, msg: 'Item ini kebuka lewat level/streak 🔒' };
     if ((st.own || []).includes(k)) return { ok: false, msg: 'Udah punya 😊' };
     if (st.coins < price) return { ok: false, msg: `Koinnya kurang ${price - st.coins} 🪙 — rawat & ajak main dulu yuk` };
@@ -260,8 +260,26 @@
     try { window.Push && Push.notify({ title: `${A.e} ${nm} kabur ke rumah nenek 🧳`, body: `${w} udah manggil pulang. Sekarang giliran kamu 📣`, url: 'peliharaan.html', tag: 'pet' }); } catch (e) {}
     return { ok: true, msg: `📣 Kamu udah manggil ${nm}… tinggal ${o} manggil juga biar pulang` };
   }
+
+  // 🏠 dekor ruangan: wallpaper (ganti warna ruangan) + perabot (nempel di pojok). key: dk:<ruang>:w:<id> / dk:<ruang>:f:<id>
+  const DEK = {
+    kamar: { w: [['asli', 'Mawar', 'linear-gradient(180deg,#f6e3e6 0 64%,#d9b8a0 64% 100%)', 0], ['lavender', 'Lavender', 'linear-gradient(180deg,#e6dcf5 0 64%,#c9b6a8 64% 100%)', 80], ['mint', 'Mint', 'linear-gradient(180deg,#d9f1e6 0 64%,#d3bfa3 64% 100%)', 80], ['senja', 'Senja', 'linear-gradient(180deg,#ffd9b8 0 64%,#d9a78a 64% 100%)', 120]], f: [['tanaman', '🪴', 'Tanaman', 70], ['jam', '🕰️', 'Jam', 90], ['foto', '🖼️', 'Bingkai', 110], ['lampu', '💡', 'Lampu', 150]] },
+    dapur: { w: [['asli', 'Krem', 'linear-gradient(180deg,#fff7e8 0 64%,#e9cfa8 64% 100%)', 0], ['biru', 'Biru muda', 'linear-gradient(180deg,#e0efff 0 64%,#d6c3a3 64% 100%)', 80], ['hijau', 'Sage', 'linear-gradient(180deg,#e3efd9 0 64%,#d9bf9a 64% 100%)', 80], ['pink', 'Pink', 'linear-gradient(180deg,#ffe3ea 0 64%,#e6c3a3 64% 100%)', 120]], f: [['kue', '🧁', 'Kue', 70], ['teko', '🫖', 'Teko', 90], ['bunga', '🌷', 'Bunga', 110], ['roti', '🥖', 'Roti', 150]] },
+    mandi: { w: [['asli', 'Biru', 'linear-gradient(180deg,#dcefff 0 64%,#b9dcf2 64% 100%)', 0], ['mint', 'Mint', 'linear-gradient(180deg,#d9f5ec 0 64%,#a9dccd 64% 100%)', 80], ['pink', 'Pink', 'linear-gradient(180deg,#ffe3f0 0 64%,#f2bcd2 64% 100%)', 80], ['ungu', 'Ungu', 'linear-gradient(180deg,#e9e0ff 0 64%,#c5b6ea 64% 100%)', 120]], f: [['sabun', '🧼', 'Sabun', 70], ['handuk', '🧺', 'Keranjang', 90], ['lilin', '🕯️', 'Lilin', 110], ['bunga', '🌸', 'Bunga', 150]] },
+    main: { w: [['asli', 'Cerah', 'linear-gradient(180deg,#cdefff 0 60%,#a9db98 60% 100%)', 0], ['sore', 'Sore', 'linear-gradient(180deg,#ffe0b8 0 60%,#a9c98a 60% 100%)', 90], ['malam', 'Malam', 'linear-gradient(180deg,#5b6aa8 0 60%,#6f9a6a 60% 100%)', 120], ['salju', 'Salju', 'linear-gradient(180deg,#e8f2ff 0 60%,#f6f9ff 60% 100%)', 120]], f: [['bola', '⚽', 'Bola', 70], ['balon', '🎈', 'Balon', 90], ['tenda', '⛺', 'Tenda', 150], ['piala', '🏆', 'Piala', 200]] }
+  };
+  const DSLOT = ['left:5%;top:9%', 'right:5%;top:9%', 'left:4%;bottom:5%', 'right:4%;bottom:5%'];
+  const dekPrice = k => { const m = /^dk:(\w+):([wf]):(\w+)$/.exec(k); if (!m || !DEK[m[1]]) return null; const l = DEK[m[1]][m[2]].find(x => x[0] === m[3]); return l ? l[m[2] === 'w' ? 3 : 3] : null; };
+  function dekOwn(st, k) { const p = dekPrice(k); return p === 0 || (st.own || []).includes(k); }
+  function setDk(mut) {
+    const st = state(); if (!st) return; const w = me(), old = rowOf(w) || {};
+    const dk = JSON.parse(JSON.stringify(st.dk || {})); dk.w = dk.w || {}; dk.off = dk.off || []; mut(dk); dk.t = Date.now();
+    const row = Object.assign({}, old, { dk });
+    if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
+    save(w, row);
+  }
   function wear(slot, k) { const st = state(); if (!st || (k && !owns(st, k))) return false; const fit = Object.assign({}, st.fit); if (k) fit[slot] = k; else delete fit[slot]; setup({ fit }); }
   function today0() { return ymd(new Date()); }
-  window.Pet = { bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
+  window.Pet = { DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
   setTimeout(tellSW, 1500);
 })();

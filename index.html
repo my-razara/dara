@@ -3064,6 +3064,7 @@ setTimeout(() => {
 // Otomatis dari daftar UPDATED di atas. Mau nambah pengumuman umum (bukan game/hadiah)? tambah 1 baris di KABAR.
 (function () {
   const KABAR = [
+    { d: '2026-12-16 16:50', t: '🏠 Peliharaan: ada 🏠 Dekor — ganti warna ruangan & pajang perabot di kamar, dapur, kamar mandi, dan ruang main pakai koin 🪙. Tombol 📣 Panggil di Beranda juga sekarang beneran manggil Mimi pulang.' },
     { d: '2026-12-12 11:00', t: '🎬 Video Kita (Kenangan Kita → tab Video): foto-foto dari Kenangan dipilih otomatis jadi video pendek gaya mograph 10/15/30 detik. Ada 3 gaya (Estetik, Replay, Koleksi), tiap gaya nyimpen lagu dan liriknya sendiri. Lu pilih sendiri fotonya dari Kenangan, terus pilih lagu dari HP: gerakannya ngikutin ketukan lagu, videonya dirender mulus per frame bersama suaranya.' },
     { d: '2026-12-08 14:30', t: '🧸 Beranda tampil baru: latar lembut ungu-peach, maskot dua blob, dan kartu “Misi hari ini” yang nunjukin progres + 3 misi berikutnya (tap langsung buka). Kerangka Beranda lama udah dibuang.' },
     { d: '2026-12-02 22:00', t: '✨ Loading screen baru pas buka app: dua hati yang nyatu + tulisan Razara (versi siang & malem), gantiin layar polos. Sapaan di layar pembuka juga muncul lebih cepet.' },
@@ -3681,9 +3682,10 @@ setTimeout(() => {
       <button class="pc-x" id="pc-x" aria-label="Lipat">${mini ? '▾' : '▴'}</button>
       <div class="pc-h"><button class="pc-av" id="pc-av" aria-label="Buka kamar"><span class="pe" style="font-size:${Math.round((mini ? 30 : 46) * S.sc)}px">${aw ? '🧳' : A.e}</span>${acc.e && !aw ? `<span class="pa ${POS[acc.k] || 'side'}">${acc.e}</span>` : ''}${Pet.asleep(st) ? '<span class="zz">💤</span>' : ''}</button>
       <div class="pc-i"><div class="pc-n"><b>${(st.n || A.n).replace(/</g, '&lt;')}</b><small>Lv ${L} · ${S.n}</small></div><p class="pc-m">${md.t}</p>${(() => { const W = Pet.wish && Pet.wish(st); return W && !aw ? `<p class="pc-w ${W.done ? 'done' : ''}">${W.done ? `🎁 Keinginan hari ini udah kepenuhin` : `🎯 Pengen ${W.txt} ${W.n}x hari ini · <b>${W.p}/${W.n}</b>`}</p>` : ''; })()}
-      <div class="pc-bars">${Pet.STATS.map(([k, ic]) => `<span class="pc-bar">${ic}<i><b style="width:${Math.round(v[k])}%;background:${v[k] < 30 ? '#e05a5a' : COL[k]}"></b></i></span>`).join('')}</div></div><a class="pc-go" href="peliharaan.html">${aw ? 'Panggil' : sk ? 'Obat' : 'Urus'}</a></div>
+      <div class="pc-bars">${Pet.STATS.map(([k, ic]) => `<span class="pc-bar">${ic}<i><b style="width:${Math.round(v[k])}%;background:${v[k] < 30 ? '#e05a5a' : COL[k]}"></b></i></span>`).join('')}</div></div>${aw ? `<button type="button" class="pc-go" id="pc-call" style="border:0;cursor:pointer;font-family:inherit"${aw.calls[meW] ? ' disabled' : ''}>${aw.calls[meW] ? 'Udah manggil' : '📣 Panggil'}</button>` : `<a class="pc-go" href="peliharaan.html">${sk ? 'Obat' : 'Urus'}</a>`}</div>
       <div class="pc-acts">${acts}</div>
       <div class="pc-f"><span>${last ? `${last.w === Pet.me() ? 'Kamu' : last.w} ${Pet.ACTN[last.a] || 'ngurus'} ${Pet.ago(last.t)}` : 'Belum diurus hari ini'}</span><a href="peliharaan.html">Buka kamar →</a></div></div>`;
+    const pcc = document.getElementById('pc-call'); if (pcc) pcc.onclick = () => { const r = Pet.panggil(); toast(r.msg); try { navigator.vibrate && navigator.vibrate(r.ok ? 15 : [30, 30, 30]); } catch (e) {} if (r.ok) { try { window.SFX && SFX.play(r.back ? 'win' : 'pop'); } catch (e) {} render(true); } };
     document.getElementById('pc-x').onclick = () => { set('pet-mini', !mini); render(); };
     document.getElementById('pc-av').onclick = e => { if (mini) { set('pet-mini', false); render(); return; } location.href = 'peliharaan.html'; };
     slot.querySelectorAll('.pc-acts button').forEach(b => b.onclick = () => {
