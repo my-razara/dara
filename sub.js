@@ -20,7 +20,7 @@
   function strip(active) {
     var n = document.createElement('nav'); n.className = 'sub-tabs'; n.style.gridTemplateColumns = 'repeat(' + ALL.length + ',minmax(0,1fr))';
     n.innerHTML = ALL.map(function (x) { return '<a href="#" data-k="' + x[0] + '" class="' + (x[0] === active ? 'on' : '') + '"><span>' + ((window.IKON && IKON.svg(x[3] || (location.pathname.split('/').pop() || ''))) || x[1]) + '</span>' + x[2] + '</a>'; }).join('');
-    n.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var k = a.getAttribute('data-k'); if (k === cur) return; if (k) open(k, true); else back(); });
+    n.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var k = a.getAttribute('data-k'); if (k === cur) return; if (k) open(k, true); else toMain(); });
     return n;
   }
   function open(k, push, q) {
@@ -45,12 +45,17 @@
     var n = document.getElementById('hub-tabs').cloneNode(true); n.removeAttribute('id'); n.classList.remove('fx'); n.style.margin = 'calc(.45rem + env(safe-area-inset-top)) .6rem .35rem'; n.style.flex = '0 0 auto';
     n.addEventListener('click', function (e) {
       var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var x = hubKey(a); if (!x) return;
-      if (x.pg === PG) { if (x.sub === cur) return; if (x.sub) open(x.sub, true); else back(); }
+      if (x.pg === PG) { if (x.sub === cur) return; if (x.sub) open(x.sub, true); else toMain(); }
       else location.replace(a.getAttribute('href'));
     });
     return n;
   }
-  function close() { if (ov) { ov.style.display = 'none'; ov.innerHTML = ''; } frame = null; cur = ''; document.documentElement.style.overflow = ''; markHub(''); }
+  function close() { if (ov) { ov.style.display = 'none'; ov.innerHTML = ''; } frame = null; cur = ''; document.documentElement.style.overflow = ''; markHub(''); var t0 = document.querySelector('#sub-main a[data-k=""]'); if (t0) t0.classList.add('on'); }
+  function toMain() {
+    var h = history.state;
+    if (h && h.sub && !h.entry) { history.back(); return; }   // tab dibuka dari tab utama → mundur 1 langkah (popstate yang nutup)
+    close(); try { history.replaceState(null, '', location.pathname); } catch (e) {}   // datang lewat link → jangan mundur keluar halaman, cukup balik ke tab utama
+  }
   function back() { if (history.state && history.state.sub) history.back(); else { close(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }
   window.addEventListener('popstate', function () { var k = history.state && history.state.sub; if (k) open(k, false); else close(); });
   function build() {
