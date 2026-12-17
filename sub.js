@@ -13,6 +13,7 @@
     '.sub-tabs a span{font-size:1.05rem;display:inline-flex}.sub-tabs a span svg{width:1.25rem;height:1.25rem}.sub-tabs a.on{background:linear-gradient(135deg,#d48c80,#a8584c);color:#fff;box-shadow:0 3px 10px rgba(168,88,76,.25)}' +
     'html[data-user=Razan] .sub-tabs a.on{background:linear-gradient(135deg,var(--n2,#7eaee0),var(--n1,#4a7fc1))}html[data-user=Dara] .sub-tabs a.on{background:linear-gradient(135deg,var(--n2,#e891a6),var(--n1,#c25a78))}' +
     '#sub-ov{position:fixed;inset:0;z-index:9500;background:var(--cream,#faf6f0);display:flex;flex-direction:column}#sub-ov .sub-tabs{margin:calc(.45rem + env(safe-area-inset-top)) auto .35rem;flex:0 0 auto}' +
+    '#sub-ov .sub-back{align-self:flex-start;flex:0 0 auto;margin:0 .8rem .35rem;padding:.3rem .85rem;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid rgba(193,122,111,.22);font:500 12px Poppins,sans-serif;color:#9a8070;text-decoration:none;line-height:1.3}html.night #sub-ov .sub-back{background:rgba(40,28,26,.9);color:#d8c4b8}' +
     '#sub-ov iframe{flex:1;width:100%;border:0;background:var(--cream,#faf6f0)}#sub-ov .ld{position:absolute;left:0;right:0;top:45%;text-align:center;font:500 12.5px Poppins,sans-serif;color:#9a8070;pointer-events:none}' +
     'html.night #sub-ov{background:#1f1716}html.night .sub-tabs{background:rgba(40,28,26,.9)}';
   var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
@@ -27,6 +28,8 @@
     var s = SUBS.filter(function (x) { return x[0] === k; })[0]; if (!s) return;
     if (!ov) { ov = document.createElement('div'); ov.id = 'sub-ov'; document.body.appendChild(ov); }
     ov.innerHTML = ''; ov.appendChild(window.__hubSubs && document.getElementById('hub-tabs') ? hubStrip() : strip(k));
+    var orig = [].slice.call(document.querySelectorAll('a')).filter(function (a) { return !a.closest('#sub-ov') && /^\s*←/.test(a.textContent) && a.getClientRects !== undefined; })[0];   // tombol kembali halaman utama → ikut muncul di tab fitur lain
+    if (orig) { var bk = document.createElement('a'); bk.className = 'sub-back'; bk.href = orig.getAttribute('href') || '#'; bk.textContent = orig.textContent.replace(/\s+/g, ' ').trim(); bk.onclick = function (e) { var h = orig.getAttribute('href'); if (!h || h === '#' || h.indexOf('javascript:') === 0 || orig.onclick) { e.preventDefault(); orig.click(); } }; ov.appendChild(bk); }
     var ld = document.createElement('div'); ld.className = 'ld'; ld.textContent = 'Lagi dibuka…'; ov.appendChild(ld);
     frame = document.createElement('iframe'); frame.title = s[2]; frame.setAttribute('allow', 'microphone; camera; clipboard-write; autoplay; fullscreen');
     frame.onload = function () { ld.remove(); };
