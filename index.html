@@ -2241,7 +2241,7 @@ setTimeout(() => {
     const B = window.Berdua; if (!B || !B.enabled) return '';
     const o = B.other(B.me()), t = today();
     const r = (get('ritual-' + o, {}) || {})[t], m = (get('mood-' + o, {}) || {})[t], sy = (get('syukur-' + o, {}) || {})[t];
-    const bits = [m && BD_MOOD[m.m] ? `mood ${BD_MOOD[m.m]}` : '', o === 'Razan' ? '' : r ? `ritual ${r.n}/${r.t}${r.n && r.n === r.t ? ' 🎉' : ''}` : 'ritual belum mulai', sy ? '🙏 udah nulis syukur' : ''].filter(Boolean);
+    const bits = [m && BD_MOOD[m.m] ? `mood ${BD_MOOD[m.m]}` : '', r ? `ritual ${r.n}/${r.t}${r.n && r.n === r.t ? ' 🎉' : ''}` : 'ritual belum mulai', sy ? '🙏 udah nulis syukur' : ''].filter(Boolean);
     if (!bits.length) bits.push('belum ada kabar hari ini');
     return `<a class="rit-duo" href="kalender-mood.html"><span class="rd-w ${o}">💞 ${o} hari ini</span><span class="rd-b">${bits.join(' · ')}</span></a>`;
   }
@@ -2265,8 +2265,19 @@ setTimeout(() => {
     else window.open('https://wa.me/6287703706518?text=' + encodeURIComponent('💪 ' + body + '\n\n' + location.href.replace(/[#?].*$/, '')), '_blank');
     try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
   };
-  function ritualHTML() {
-    if (window.Who && Who.me() === 'Razan') return ritDara();
+  // 💞 misi berdua: dua-duanya punya checklist; hasilnya digabung (progres pasangan + streak berdua)
+  function duoLine(meFull) {
+    const B = window.Berdua; if (!B || !B.enabled) return '';
+    const o = B.other(B.me()), ro = get('ritual-' + o, {}) || {}, rm = get('ritual-' + B.me(), {}) || {}, t = today();
+    const full = x => x && x.t && x.n >= x.t, oFull = full(ro[t]);
+    let n = 0; const d = new Date(); if (!(meFull && oFull)) d.setDate(d.getDate() - 1);
+    while (full(rm[dk(d)]) && full(ro[dk(d)])) { n++; d.setDate(d.getDate() - 1); }
+    const msg = meFull && oFull ? `💞 Kalian berdua udah beresin semua hari ini 🎉` : meFull ? `⏳ Kamu udah beres, tinggal nunggu ${o}` : oFull ? `💞 ${o} udah beres semua — giliran kamu!` : '';
+    if (!msg && n < 2) return '';
+    return `<p class="rit-duo2">${msg}${n >= 2 ? `${msg ? ' · ' : ''}🔥 ${n} hari beres berdua` : ''}</p>`;
+  }
+  function ritualHTML() { const h = ritualMine(); return window.Who && Who.me() === 'Razan' ? h + ritDara() : h; }
+  function ritualMine() {
     const R = ritualState(); if (!R.list.length) return '';
     const log = get('idx-ritual-log', {});
     const all = R.shown.length && R.n === R.shown.length;
@@ -2287,7 +2298,7 @@ setTimeout(() => {
         <div class="rit-bar"><i style="width:${Math.round(R.n / R.shown.length * 100)}%"></i></div>
         <div class="rit-row">${R.shown.map(r => `<button class="rit-pill ${r.d ? 'done' : ''}" data-link="${r.link}"><span>${r.ico}</span>${r.n}<i>${r.d ? '✓' : ''}</i></button>`).join('')}</div>
         ${get('rit-hint-ok', 0) ? '' : `<p class="rit-hint"><span>✏️ Kebanyakan? Kamu bisa pilih ritual sendiri — tap <b>✏️ Atur</b> di atas</span><button onclick="ritHintOk()" aria-label="Tutup">Oke</button></p>`}
-        ${bdLine()}
+        ${duoLine(all)}${bdLine()}
       </div></div>`;
   }
   window.ritEdit = () => { editRit = !editRit; set('rit-hint-ok', 1); renderRows(); };
@@ -2309,7 +2320,7 @@ setTimeout(() => {
     _rr();
     const host = $('home-rows'); if (!host) return;
     const wrap = document.createElement('div'); wrap.innerHTML = ritualHTML();
-    if (wrap.firstElementChild) { host.insertBefore(wrap.firstElementChild, host.firstChild); bindRit(host); }
+    if (wrap.firstElementChild) { [...wrap.children].reverse().forEach(c => host.insertBefore(c, host.firstChild)); bindRit(host); }
     const pop = popular();
     if (pop.length >= 3) {
       const d = document.createElement('div'); d.className = 'hx-sec';
@@ -2340,6 +2351,7 @@ setTimeout(() => {
   .rz-dara.done{background:rgba(120,190,140,.12)}
   html.night .rz-dara{background:rgba(255,255,255,.06)}
   .rz-vk{display:block;margin:.35rem 0 .2rem;font-size:12px;color:var(--deep,#7a3f35);text-decoration:none;background:#fff6f8;border:1px dashed #e7a6b8;border-radius:12px;padding:.45rem .6rem;overflow-wrap:anywhere}
+  .rit-duo2{text-align:center;font-size:11.5px;font-weight:600;color:var(--rose);margin:.55rem 0 0;line-height:1.4}
   .rit-duo{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;margin-top:.65rem;padding:.55rem .7rem;border-radius:14px;background:rgba(193,122,111,.07);text-decoration:none;color:inherit;font-size:11.5px}
   .rit-duo .rd-w{font-weight:600}.rit-duo .rd-w.Razan{color:var(--rz)}.rit-duo .rd-w.Dara{color:var(--dr)}
   .rit-duo .rd-b{color:var(--muted)}
@@ -3064,6 +3076,7 @@ setTimeout(() => {
 // Otomatis dari daftar UPDATED di atas. Mau nambah pengumuman umum (bukan game/hadiah)? tambah 1 baris di KABAR.
 (function () {
   const KABAR = [
+    { d: '2026-12-17 09:20', t: '💞 Ritual hari ini sekarang berdua! Razan juga punya checklist sendiri, progres kalian saling kelihatan, dan kalau dua-duanya beres muncul 🎉 + 🔥 streak hari beres berdua.' },
     { d: '2026-12-16 17:40', t: '👗 Peliharaan nambah 21 baju & aksesoris baru: topi santa/cowboy/jamur, bando telinga, kacamata pink & penutup mata, kemeja flanel, jersey biru, syal & kalung baru, ransel pink, jubah biru, balon biru. Plus 🏠 Dekor sekarang perabotnya bisa digeser bebas di ruangan.' },
     { d: '2026-12-16 17:10', t: '✈️ Peliharaan bisa diajak liburan (Pantai, Gunung, Kota) pakai koin 🪙 — pulangnya bawa koin lebih banyak + oleh-oleh yang bisa dikoleksi 🐚🌲🎡. Cek tombol ✈️ Liburan di kamar peliharaan.' },
     { d: '2026-12-16 16:50', t: '🏠 Peliharaan: ada 🏠 Dekor — ganti warna ruangan & pajang perabot di kamar, dapur, kamar mandi, dan ruang main pakai koin 🪙. Tombol 📣 Panggil di Beranda juga sekarang beneran manggil Mimi pulang.' },

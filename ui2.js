@@ -36,10 +36,10 @@
   const ymdL = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function paintMisi() {
     let n = 0, t = 0, rows = '', sub = '';
-    if (me() === 'Razan') { const r = (g('ritual-Dara', {}) || {})[ymdL()]; if (!r || !r.t) { misi.style.display = 'none'; return; } n = r.n || 0; t = r.t; sub = n >= t ? 'Dara udah beresin semua' : n ? 'Dara udah ' + n + ' dari ' + t : 'Dara belum mulai'; }
-    else {
+    {
       const R = window.__ritState && window.__ritState(); if (!R || !R.shown.length) { misi.style.display = 'none'; return; }
       n = R.n; t = R.shown.length; sub = n >= t ? 'Semua beres, mantap' : 'Tinggal ' + (t - n) + ' lagi';
+      try { const ro = (g('ritual-' + other(), {}) || {})[ymdL()]; if (ro && ro.t) sub += n >= t && ro.n >= ro.t ? ' · berdua beres 🎉' : ' · ' + other() + ' ' + (ro.n || 0) + '/' + ro.t; } catch (e) {}
       const ik = r => (window.IKON && (IKON.svg(r.link) || IKON.svg(r.base || ''))) || '';
       rows = [...R.shown].sort((a, b) => a.d - b.d).slice(0, 3).map(r => `<button class="u2m-r${r.d ? ' d' : ''}" data-l="${esc(r.link)}"><span class="e">${ik(r)}</span><span class="m"><b>${esc(r.n)}</b><small>${r.d ? 'Udah beres' : 'Belum dikerjain'}</small></span><i></i></button>`).join('');
     }
