@@ -229,13 +229,22 @@ function render() {
   M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pick.g = +b.dataset.g; vib(8); render(); });
   const go = $('go'); if (go) go.onclick = () => {
     put({ s: pick.s, g: pick.g, at: Date.now() }); vib([15, 30, 15]);
-    try { window.Push && Push.notify({ title: `💑 ${me()} udah jawab Tebak Pasangan`, body: `Jawab punyamu biar hasilnya kebuka 🙈`, url: 'pertanyaan-harian.html?sub=tebak', tag: 'diary-tebak' }); } catch (e) {}
-    if (rows(ot())[tdy()]) confetti(50); render();
+    const both = !!rows(ot())[tdy()];
+    try { window.Push && Push.notify({ title: both ? `🎯 Hasil Tebak Pasangan udah kebuka` : `💑 ${me()} udah jawab Tebak Pasangan`, body: both ? `${me()} udah jawab juga, cek hasilnya yuk 🙈` : `Jawab punyamu biar hasilnya kebuka 🙈`, url: 'pertanyaan-harian.html?sub=tebak', tag: 'diary-tebak' }); } catch (e) {}
+    if (both) confetti(50); render(); waitPoll();
   };
-  const ck = $('colek'); if (ck) ck.onclick = () => { try { window.Push && Push.notify({ title: `👉 ${me()} nyolek kamu`, body: 'Tebak Pasangan hari ini belum kamu jawab 😆', url: 'pertanyaan-harian.html?sub=tebak', tag: 'diary-colek' }); toast('👉 Udah dicolek'); } catch (e) {} };
+  const ck = $('colek'); if (ck) ck.onclick = () => { const L = lsGet('tebakps-colek', {}), now = Date.now(); if (L.d === tdy() && now - (L.t || 0) < 30 * 60e3) { toast('Barusan udah dicolek, tunggu bentar ya 😆'); return; } lsSet('tebakps-colek', { d: tdy(), t: now }); try { window.Push && Push.notify({ title: `👉 ${me()} nyolek kamu`, body: 'Tebak Pasangan hari ini belum kamu jawab 😆', url: 'pertanyaan-harian.html?sub=tebak', tag: 'diary-colek' }); toast('👉 Udah dicolek'); } catch (e) {} };
 }
-render();
-try { window.Berdua && Berdua.on && Berdua.on(ev => { if (ev && ev.apps && ev.apps.includes('tebakps')) render(); }); } catch (e) {}
+let shownDay = tdy();
+function pull() { try { window.Berdua && Berdua.pull && Berdua.pull(true); } catch (e) {} }
+// nunggu pasangan: tarik data tiap 20 dtk (biar hasilnya cepet kebuka, ga nunggu sync pelan)
+let wT = null;
+function waitPoll() { clearInterval(wT); const d = tdy(); if (rows(me())[d] && !rows(ot())[d]) wT = setInterval(() => { if (document.hidden) return; if (tdy() !== shownDay || rows(ot())[tdy()]) { clearInterval(wT); } pull(); }, 20000); }
+function fresh() { if (tdy() !== shownDay) { shownDay = tdy(); pick = { s: null, g: null }; } render(); waitPoll(); pull(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); });
+window.addEventListener('focus', fresh);
+render(); waitPoll(); pull();
+try { window.Berdua && Berdua.on && Berdua.on(ev => { if (ev && ev.apps && ev.apps.includes('tebakps')) { render(); waitPoll(); } }); } catch (e) {}
 
 </script>
 <!-- TAMBAHAN: konfirmasi pakai panel sendiri (kotak pop-up bawaan browser suka nggak muncul di mode aplikasi) -->
