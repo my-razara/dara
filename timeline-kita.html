@@ -142,8 +142,14 @@ function autoEvents(until) {
 }
 function albumEvents() {
   const own = lsGet('tk-albums', null), D = lsGet('mem-idx', null);
-  const list = Array.isArray(own) && own.length ? own : (D && Array.isArray(D.albums) ? D.albums : []);
-  return list.map(a => { const d = parseYMD(a.date); if (!d) return null; const ph = (a.items || []).filter(x => x.type === 'image'); const cover = a.cover && a.coverType !== 'video' ? a.cover : ph[0] && ph[0].id; return { d, e: '📷', t: a.name || 'Album', n: `${a.photos || ph.length || 0} foto${a.videos ? ` · ${a.videos} video` : ''}`, ph: cover || '', k: 'alb' }; }).filter(Boolean);
+  const list = D && Array.isArray(D.albums) && D.albums.length ? D.albums : (Array.isArray(own) ? own : []);
+  return list.map(a => { const d = parseYMD(a.date); if (!d) return null; const ph = (a.items || []).filter(x => x.type === 'image'); const cover = a.cover && a.coverType !== 'video' ? a.cover : ph[0] && ph[0].id; return { d, e: '📷', t: a.name || 'Album', n: `${a.photos || ph.length || 0} foto${a.videos ? ` · ${a.videos} video` : ''}`, ph: cover || '', k: 'alb' }; }).filter(Boolean).concat(randomEvents(D));
+}
+// foto/video yang diupload ke Random (tanpa album) → dikelompokin per hari upload, muncul otomatis
+function randomEvents(D) {
+  const it = D && D.random && Array.isArray(D.random.items) ? D.random.items : [], by = {};
+  it.forEach(x => { const t = x.at ? new Date(x.at) : parseYMD(x.date); if (!t || isNaN(t)) return; const k = ymd(t); (by[k] = by[k] || []).push(x); });
+  return Object.keys(by).map(k => { const a = by[k], im = a.filter(x => x.type !== 'video'), vd = a.length - im.length; return { d: parseYMD(k), e: '📸', t: 'Kenangan baru ditambah', n: `${im.length ? im.length + ' foto' : ''}${im.length && vd ? ' · ' : ''}${vd ? vd + ' video' : ''}`, ph: im[0] ? im[0].id : '', k: 'alb' }; });
 }
 function mineEvents() { return lsGet('tl-custom', []).map(x => ({ d: parseYMD(x.date), e: x.e, t: x.t, n: x.n, k: 'mine', id: x.id })).filter(x => x.d); }
 
@@ -175,6 +181,7 @@ function render() {
   $('tl').innerHTML = h;
   $('tl').querySelectorAll('.ev').forEach(el => el.onclick = () => { const e = ev[+el.dataset.i]; if (e.k === 'mine') openEdit(e.id); else if (e.k === 'alb') location.href = 'memories.html'; });
 }
+window.addEventListener('focus', () => { try { render(); } catch (e) {} }); document.addEventListener('visibilitychange', () => { if (!document.hidden) try { render(); } catch (e) {} }); window.addEventListener('storage', e => { if (e.key === 'mem-idx') try { render(); } catch (x) {} });
 function toggleSort() { asc = !asc; lsSet('tl-asc', asc); render(); }
 
 /* ── catatan sendiri ── */
