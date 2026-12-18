@@ -70,6 +70,10 @@
   .step b{color:var(--deep)}
   .dots{display:flex;gap:.35rem;justify-content:center;margin:.3rem 0 .7rem}
   .dots i{width:8px;height:8px;border-radius:50%;background:var(--blush);transition:.3s}.dots i.on{background:var(--rose);transform:scale(1.25)}
+  .shp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+  .shp button{border:1.5px solid var(--blush,#f3d9d4);background:#fff;border-radius:14px;padding:.4rem .1rem .3rem;font:500 10px Poppins,sans-serif;color:var(--deep,#5b3a35);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0}
+  .shp button i{display:block;width:30px;height:30px;background:var(--pc,#f4a7b0)}
+  .shp button.on{border-color:var(--rose,#c17a6f);background:#fff4f1;box-shadow:0 3px 10px rgba(193,122,111,.2)}
   .cols{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
   .cols button{width:36px;height:36px;border-radius:10px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
   .cols button.on{outline:2.5px solid var(--rose);outline-offset:1px}
@@ -87,19 +91,20 @@
 
 <div class="wrap">
   <div class="top"><a href="index.html" class="pill">← Menu utama</a><button class="pill" id="who-btn"></button></div>
-  <div class="head"><span class="ico">🦢</span><p class="lbl">Hadiah kertas</p><h1 class="title">Origami <span>Hati</span></h1><p class="sub" id="sub">Tulis pesan di kertas, lipat jadi hati, kirim lewat WA. Yang nerima harus buka lipatannya satu-satu buat baca 💌</p></div>
+  <div class="head"><span class="ico">🦢</span><p class="lbl">Hadiah kertas</p><h1 class="title">Origami <span>Hati</span></h1><p class="sub" id="sub">Tulis pesan di kertas, pilih bentuk lipatannya, kirim lewat WA. Yang nerima harus buka lipatannya satu-satu buat baca 💌</p></div>
 
   <div id="v-make">
     <div class="card">
       <label class="lab" style="margin-top:0">✍️ Pesan di dalem kertas</label>
       <textarea class="ta" id="m" rows="4" maxlength="220" placeholder="Contoh: Makasih udah sabar sama aku hari ini. Aku sayang kamu banyak-banyak 🤍"></textarea>
       <div class="cnt" id="mc">0/220</div>
+      <label class="lab">🦢 Mau dilipat jadi apa?</label><div class="shp" id="shp"></div>
       <label class="lab">🎨 Warna kertas</label><div class="cols" id="cols"></div>
     </div>
     <div class="stage" id="st-make"><div class="paper open" id="pm"><div class="face"></div><div class="crease"></div><div class="msg" id="pm-msg"></div></div></div>
     <div class="dots" id="dots-m"></div>
     <p class="step" id="step-m">Kertasnya masih kebuka. Tulis pesan dulu ya ✨</p>
-    <button class="btn" id="fold-b" onclick="foldAll()">🦢 Lipat jadi hati</button>
+    <button class="btn" id="fold-b" onclick="foldAll()">🦢 Lipat kertasnya</button>
     <div id="send-box" style="display:none">
       <a class="btn wa" id="wa-b" target="_blank" rel="noopener" style="margin-top:.6rem">💬 Kirim hati ke <span id="to-n"></span></a>
       <div class="row"><button class="btn ghost" onclick="copyLink()">🔗 Salin link</button><button class="btn ghost" onclick="reset()">✏️ Bikin lagi</button></div>
@@ -161,38 +166,55 @@ function whoBtn(key, onChange) {
   paint(); return lsGet(key, 'Dara');
 }
 
-// 12 titik per bentuk biar transisinya mulus
-const SHAPES = [
+// tiap bentuk: 5 tahap (0 = kertas kebuka, 4 = jadi). Semua dipaksa 16 titik biar transisinya mulus
+const NP = 16;
+function padPts(p) { p = p.map(a => a.slice()); while (p.length < NP) { let b = 0, bl = -1; p.forEach((a, k) => { const c = p[(k + 1) % p.length], l = Math.hypot(a[0] - c[0], a[1] - c[1]); if (l > bl) { bl = l; b = k; } }); const a = p[b], c = p[(b + 1) % p.length]; p.splice(b + 1, 0, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); } return p; }
+function star(n, R, r, cx, cy) { const o = []; for (let k = 0; k < n * 2; k++) { const a = -Math.PI / 2 + k * Math.PI / n, d = k % 2 ? r : R; o.push([+(cx + d * Math.cos(a)).toFixed(1), +(cy + d * Math.sin(a)).toFixed(1)]); } return o; }
+const BASE = [
   [[0,0],[25,0],[50,0],[75,0],[100,0],[100,50],[100,100],[75,100],[50,100],[25,100],[0,100],[0,50]],
   [[0,0],[25,0],[50,0],[75,0],[100,0],[100,50],[100,100],[87.5,87.5],[75,75],[50,50],[25,25],[12.5,12.5]],
-  [[50,0],[62.5,12.5],[75,25],[87.5,37.5],[100,50],[87.5,62.5],[75,75],[62.5,87.5],[50,100],[50,75],[50,50],[50,25]],
-  [[50,8],[61,19],[72,30],[83,41],[92,50],[78,64],[64,78],[57,85],[50,92],[36,78],[22,64],[8,50]],
-  [[50,26],[64,10],[82,8],[96,24],[94,46],[74,70],[62,81],[56,87],[50,92],[26,70],[6,46],[4,24]]
-];
-SHAPES[4] = [[50,26],[64,10],[82,8],[96,24],[94,46],[74,70],[50,92],[26,70],[6,46],[4,24],[18,8],[36,10]];
-const STEPS = ['Kertas kebuka', 'Lipat <b>diagonal</b> jadi segitiga', 'Lipat ujungnya ke tengah', 'Rapihin sisinya jadi <b>belah ketupat</b>', 'Bentuk lekukan atas — <b>jadi hati!</b> 💗'];
-const OPEN_STEPS = ['Tap hatinya buat mulai buka lipatan 💗', 'Bentuk hatinya kebuka… terus tap!', 'Lipatan sampingnya kebuka…', 'Satu lipatan lagi…', ''];
+  [[50,0],[62.5,12.5],[75,25],[87.5,37.5],[100,50],[87.5,62.5],[75,75],[62.5,87.5],[50,100],[50,75],[50,50],[50,25]]
+].map(padPts);
+const HATI4 = [[50,26],[64,10],[82,8],[96,24],[94,46],[74,70],[50,92],[26,70],[6,46],[4,24],[18,8],[36,10]];
+const OR = {
+  hati: { e: '💗', n: 'Hati', fin: HATI4, mid: [[50,8],[61,19],[72,30],[83,41],[92,50],[78,64],[64,78],[57,85],[50,92],[36,78],[22,64],[8,50]], st: 'jadi hati!' },
+  bintang: { e: '⭐', n: 'Bintang', fin: star(5, 48, 20, 50, 54), st: 'ujung-ujungnya ditarik, <b>jadi bintang!</b>' },
+  pesawat: { e: '✈️', n: 'Pesawat', fin: [[96,48],[10,12],[30,46],[24,58],[10,88]], st: 'dilancipin, <b>jadi pesawat kertas!</b>' },
+  perahu: { e: '⛵', n: 'Perahu', fin: [[50,4],[88,62],[54,62],[54,70],[94,70],[80,92],[20,92],[6,70],[46,70],[46,62],[12,62]], st: 'layarnya ditegakin, <b>jadi perahu!</b>' },
+  kupu: { e: '🦋', n: 'Kupu-kupu', fin: [[50,46],[60,12],[84,4],[98,26],[90,50],[70,56],[84,86],[62,92],[50,68],[38,92],[16,86],[30,56],[10,50],[2,26],[16,4],[40,12]], st: 'sayapnya dibuka, <b>jadi kupu-kupu!</b>' },
+  bunga: { e: '🌸', n: 'Bunga', fin: star(8, 49, 33, 50, 50), st: 'kelopaknya dimekarin, <b>jadi bunga!</b>' },
+  mahkota: { e: '👑', n: 'Mahkota', fin: [[6,86],[6,30],[28,52],[50,10],[72,52],[94,30],[94,86]], st: 'puncaknya ditegakin, <b>jadi mahkota!</b>' }
+};
+const OR_KEYS = Object.keys(OR);
+const STAGES = {};
+OR_KEYS.forEach(k => { const f = padPts(OR[k].fin), m = OR[k].mid ? padPts(OR[k].mid) : BASE[2].map((a, i) => [a[0] + (f[i][0] - a[0]) * .5, a[1] + (f[i][1] - a[1]) * .5]); STAGES[k] = [BASE[0], BASE[1], BASE[2], m, f]; });
+const stepsOf = k => ['Kertas kebuka', 'Lipat <b>diagonal</b> jadi segitiga', 'Lipat ujungnya ke tengah', 'Rapihin sisinya jadi <b>belah ketupat</b>', 'Bentuk akhirnya — ' + OR[k].st + ' ' + OR[k].e];
+const OPEN_STEPS = k => ['Tap ' + OR[k].n.toLowerCase() + 'nya buat mulai buka lipatan ' + OR[k].e, 'Bentuknya kebuka… terus tap!', 'Lipatan sampingnya kebuka…', 'Satu lipatan lagi…', ''];
+let shape = lsGet('ori-shape', 'hati'); if (!OR[shape]) shape = 'hati';
+const shOf = x => (x && OR[x.s]) ? x.s : 'hati';
 const COLS = ['#f4a7b0', '#f7c59f', '#f3e19a', '#b8dcb0', '#a9cdf0', '#c9b6ea', '#e88f8f', '#f2f2f2'];
-const poly = i => 'polygon(' + SHAPES[i].map(([x, y]) => x + '% ' + y + '%').join(',') + ')';
+const poly = (i, k) => 'polygon(' + STAGES[k || shape][i].map(([x, y]) => x + '% ' + y + '%').join(',') + ')';
+const polyF = k => poly(4, k);
 let me = whoBtn('ori-me', () => { me = lsGet('ori-me', 'Dara'); paintTo(); });
 let col = lsGet('ori-col', COLS[0]), stage = 0, data = null, oStage = 4;
 function enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function dec(s) { try { s = s.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } }
-function setShape(el, i) { el.style.clipPath = poly(i); el.style.webkitClipPath = poly(i); el.classList.toggle('open', i === 0); el.style.transform = i === 0 ? '' : `scale(${[1, .96, .88, .84, .9][i]}) rotate(${[0, 0, 0, 0, 0][i]}deg)`; }
-function dots(id, i) { $(id).innerHTML = SHAPES.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join(''); }
+function setShape(el, i, k) { el.style.clipPath = poly(i, k); el.style.webkitClipPath = poly(i, k); el.classList.toggle('open', i === 0); el.style.transform = i === 0 ? '' : `scale(${[1, .96, .88, .84, .9][i]}) rotate(${[0, 0, 0, 0, 0][i]}deg)`; }
+function dots(id, i) { $(id).innerHTML = [0, 1, 2, 3, 4].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join(''); }
+function paintShp() { $('shp').innerHTML = OR_KEYS.map(k => `<button data-k="${k}" class="${k === shape ? 'on' : ''}"><i style="clip-path:${polyF(k)};-webkit-clip-path:${polyF(k)}"></i>${OR[k].e} ${OR[k].n}</button>`).join(''); $('shp').querySelectorAll('button').forEach(b => b.onclick = () => { shape = b.dataset.k; lsSet('ori-shape', shape); vib(8); paintShp(); $('pm-msg').innerHTML = $('m').value.trim() ? msgHTML($('m').value, me) : ''; $('fold-b').textContent = '🦢 Lipat jadi ' + OR[shape].n.toLowerCase(); }); }
 function paintTo() { $('to-n').textContent = otherOf(me); }
-function paintCols() { $('cols').innerHTML = COLS.map(c => `<button style="background:${c}" class="${c === col ? 'on' : ''}" data-c="${c}"></button>`).join(''); $('cols').querySelectorAll('button').forEach(b => b.onclick = () => { col = b.dataset.c; lsSet('ori-col', col); paintCols(); $('pm').style.setProperty('--pc', col); }); }
-function msgHTML(m, f) { return `${esc(m).replace(/\n/g, '<br>')}<small>— ${esc(f)} 🦢</small>`; }
+function paintCols() { $('cols').innerHTML = COLS.map(c => `<button style="background:${c}" class="${c === col ? 'on' : ''}" data-c="${c}"></button>`).join(''); $('cols').querySelectorAll('button').forEach(b => b.onclick = () => { col = b.dataset.c; lsSet('ori-col', col); paintCols(); $('pm').style.setProperty('--pc', col); $('shp').style.setProperty('--pc', col); }); }
+function msgHTML(m, f, k) { return `${esc(m).replace(/\n/g, '<br>')}<small>— ${esc(f)} ${OR[k || shape].e}</small>`; }
 $('m').addEventListener('input', () => { $('mc').textContent = $('m').value.length + '/220'; $('pm-msg').innerHTML = $('m').value.trim() ? msgHTML($('m').value, me) : ''; lsSet('ori-draft', $('m').value); });
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function foldAll() {
   const m = $('m').value.trim(); if (!m) { toast('✍️ Tulis pesannya dulu ya'); $('m').focus(); return; }
   $('fold-b').disabled = true; const p = $('pm');
-  for (let i = 1; i < SHAPES.length; i++) { setShape(p, i); dots('dots-m', i); $('step-m').innerHTML = STEPS[i]; vib(12); try { window.SFX && SFX.play('whoosh'); } catch (e) {} await sleep(1000); }
+  const ST = stepsOf(shape); for (let i = 1; i < 5; i++) { setShape(p, i); dots('dots-m', i); $('step-m').innerHTML = ST[i]; vib(12); try { window.SFX && SFX.play('whoosh'); } catch (e) {} await sleep(1000); }
   p.classList.add('beat');
-  data = { m, f: me, c: col, t: Date.now() };
+  data = { m, f: me, c: col, t: Date.now(), s: shape };
   const url = location.href.split('#')[0].split('?')[0] + '#o=' + enc(data);
-  $('wa-b').href = waLink(otherOf(me), `🦢 Aku ngelipet hati kertas buat kamu… buka lipatannya ya:\n${url}`);
+  $('wa-b').href = waLink(otherOf(me), `🦢 Aku ngelipet ${OR[shape].n.toLowerCase()} kertas ${OR[shape].e} buat kamu… buka lipatannya ya:\n${url}`);
   $('send-box').style.display = ''; $('fold-b').style.display = 'none';
   const h = lsGet('ori-hist', []); h.unshift(data); lsSet('ori-hist', h.slice(0, 20)); lsSet('ori-draft', ''); paintHist();
   confetti(40, [col, '#fff', '#c9a96e']);
@@ -201,30 +223,31 @@ function copyLink() { const url = location.href.split('#')[0].split('?')[0] + '#
 function reset() { const p = $('pm'); p.classList.remove('beat'); setShape(p, 0); dots('dots-m', 0); $('step-m').textContent = 'Kertasnya kebuka lagi. Tulis pesan baru ✨'; $('m').value = ''; $('pm-msg').innerHTML = ''; $('mc').textContent = '0/220'; $('fold-b').style.display = ''; $('fold-b').disabled = false; $('send-box').style.display = 'none'; }
 function paintHist() {
   const h = lsGet('ori-hist', []);
-  $('hist').innerHTML = h.length ? h.map((x, i) => `<div class="it" data-i="${i}"><span class="sw" style="background:${x.c}"></span><span class="tx">${esc(x.m)}</span><small>${fmtD(new Date(x.t))}</small></div>`).join('') : '<p class="empty">Belum ada. Lipat hati pertamamu 🦢</p>';
+  $('hist').innerHTML = h.length ? h.map((x, i) => `<div class="it" data-i="${i}"><span class="sw" style="background:${x.c};clip-path:${polyF(shOf(x))};-webkit-clip-path:${polyF(shOf(x))}"></span><span class="tx">${esc(x.m)}</span><small>${fmtD(new Date(x.t))}</small></div>`).join('') : '<p class="empty">Belum ada. Lipat hati pertamamu 🦢</p>';
   $('hist').querySelectorAll('.it').forEach(el => el.onclick = () => { const x = h[+el.dataset.i]; showOpen(x, true); });
 }
 // ── mode buka ──
 function showOpen(x, preview) {
   data = x; $('v-make').style.display = 'none'; $('v-open').style.display = '';
   $('sub').innerHTML = preview ? 'Pratinjau — begini yang dilihat pasangan kamu 👀' : `Ada hati kertas dari <b>${esc(x.f)}</b> buat kamu 💌`;
-  $('po').style.setProperty('--pc', x.c || COLS[0]); $('po-msg').innerHTML = msgHTML(x.m, x.f); refold();
+  curO = shOf(x); $('po').style.setProperty('--pc', x.c || COLS[0]); $('po-msg').innerHTML = msgHTML(x.m, x.f, curO); refold();
 }
-function refold() { oStage = 4; const p = $('po'); setShape(p, 4); p.classList.add('beat'); dots('dots-o', 0); $('step-o').innerHTML = OPEN_STEPS[0]; $('open-done').style.display = 'none'; }
+let curO = 'hati';
+function refold() { oStage = 4; const p = $('po'); setShape(p, 4, curO); p.classList.add('beat'); dots('dots-o', 0); $('step-o').innerHTML = OPEN_STEPS(curO)[0]; $('open-done').style.display = 'none'; }
 function unfold() {
   if (oStage === 0) return; const p = $('po'); p.classList.remove('beat');
-  oStage--; setShape(p, oStage); dots('dots-o', 4 - oStage); vib(12); try { window.SFX && SFX.play('whoosh'); } catch (e) {}
-  $('step-o').innerHTML = oStage ? OPEN_STEPS[4 - oStage] : `Dilipat dengan sayang oleh <b>${esc(data.f)}</b>${data.t ? ' · ' + fmtD(new Date(data.t)) : ''}`;
+  oStage--; setShape(p, oStage, curO); dots('dots-o', 4 - oStage); vib(12); try { window.SFX && SFX.play('whoosh'); } catch (e) {}
+  $('step-o').innerHTML = oStage ? OPEN_STEPS(curO)[4 - oStage] : `Dilipat dengan sayang oleh <b>${esc(data.f)}</b>${data.t ? ' · ' + fmtD(new Date(data.t)) : ''}`;
   if (!oStage) { setTimeout(() => { confetti(50, [data.c || COLS[0], '#fff', '#c9a96e']); $('open-done').style.display = ''; }, 900); }
 }
 function toMake(reply) {
   $('v-open').style.display = 'none'; $('v-make').style.display = ''; history.replaceState(null, '', location.pathname + location.search);
-  $('sub').textContent = 'Tulis pesan di kertas, lipat jadi hati, kirim lewat WA. Yang nerima harus buka lipatannya satu-satu buat baca 💌';
+  $('sub').textContent = 'Tulis pesan di kertas, pilih bentuk lipatannya, kirim lewat WA. Yang nerima harus buka lipatannya satu-satu buat baca 💌';
   if (reply && data && data.f && data.f !== me) { lsSet('ori-me', otherOf(data.f)); me = whoBtn('ori-me', () => { me = lsGet('ori-me', 'Dara'); paintTo(); }); paintTo(); }
   reset(); window.scrollTo(0, 0);
 }
 function init() {
-  paintCols(); paintTo(); paintHist(); $('pm').style.setProperty('--pc', col); setShape($('pm'), 0); dots('dots-m', 0);
+  paintShp(); $('fold-b').textContent = '🦢 Lipat jadi ' + OR[shape].n.toLowerCase(); paintCols(); paintTo(); paintHist(); $('pm').style.setProperty('--pc', col); $('shp').style.setProperty('--pc', col); setShape($('pm'), 0); dots('dots-m', 0);
   const d = lsGet('ori-draft', ''); if (d) { $('m').value = d; $('m').dispatchEvent(new Event('input')); }
   const mm = /#o=([\w-]+)/.exec(location.hash); const x = mm && dec(mm[1]);
   if (x && x.m) { showOpen(x, false); if (x.f && x.f === lsGet('ori-me', null)) $('sub').innerHTML = 'Ini hati yang kamu lipat sendiri 😄'; }
