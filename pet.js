@@ -59,6 +59,18 @@
   const FUR = [['asli', 'Asli', 0], ['putih', 'Putih', 40], ['abu', 'Abu', 40], ['cokelat', 'Cokelat', 40], ['hitam', 'Hitam', 40], ['pink', 'Pink', 50], ['biru', 'Biru', 50], ['ungu', 'Ungu', 50], ['mint', 'Mint', 50], ['kuning', 'Kuning', 50]];
   const COIN0 = 100;   // modal awal koin buat berdua
   const COIN = { makan: 3, elus: 2, mandi: 4, main: 2, tidur: 2 };
+  // 🍂 musim (efek di ruangan) & 🐥 teman (bikin satu stat turun lebih pelan) & 🍳 resep spesial (butuh 2 oleh-oleh liburan)
+  const MS = { hujan: ['🌧️', 'Hujan', 40], bunga: ['🌸', 'Bunga', 40], daun: ['🍂', 'Daun gugur', 40], salju: ['❄️', 'Salju', 60] };
+  const TM = { anak: ['🐥', 'Anak ayam', 80, 'k', 'kenyangnya turun lebih pelan'], kupu: ['🦋', 'Kupu-kupu', 80, 's', 'senangnya turun lebih pelan'], kodok: ['🐸', 'Kodok', 70, 'b', 'bersihnya turun lebih pelan'], lebah: ['🐝', 'Lebah', 70, 'e', 'energinya turun lebih pelan'], kura: ['🐢', 'Kura-kura', 150, 'all', 'semua stat turun lebih pelan'] };
+  const RESEP = {
+    sup: ['🍲', 'Sup Kerang', ['🐚', '🦀'], 12, { k: 55, s: 12 }],
+    kelapa: ['🥥', 'Es Kelapa', ['🌴', '🐚'], 10, { s: 30, e: 15, k: 15 }],
+    jamur: ['🍄', 'Tumis Jamur', ['🍄', '🌲'], 12, { k: 50, e: 20 }],
+    teh: ['🍵', 'Teh Hutan', ['🌲', '🦌'], 12, { s: 25, e: 25 }],
+    kincir: ['🎂', 'Kue Kincir', ['🎡', '🍰'], 15, { s: 35, k: 30 }],
+    piknik: ['🧺', 'Piknik Kota', ['🛍️', '🌴'], 15, { s: 40, k: 30, e: 10 }]
+  };
+  const RESEP_CD = 3 * H;
   const STATS = [['k', '🍗', 'Kenyang'], ['s', '💗', 'Senang'], ['b', '🛁', 'Bersih'], ['e', '⚡', 'Energi']];
   const DECAY = { k: 7, s: 5, b: 3, e: 4 };          // turun per jam
   const ACTS = { makan: '🍗', elus: '🤲', mandi: '🛁', main: '🎾', tidur: '🌙' };
@@ -91,17 +103,19 @@
     const own = [...new Set(rows.flatMap(r => r.own || []))], coins = COIN0 + rows.reduce((s, r) => s + (r.ce || 0) - (r.sp || 0), 0);
     const tw = {}, call = {}; rows.forEach(r => { tw[r.w] = r.t || 0; call[r.w] = r.call || 0; });
     const tp = rows.filter(r => r.trip).sort((a, b) => (b.trip.t || 0) - (a.trip.t || 0))[0], svs = [...new Set(rows.flatMap(r => r.sv || []))], dk = rows.filter(r => r.dk).sort((a, b) => (b.dk.t || 0) - (a.dk.t || 0))[0], sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
-    return { a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {}, trip: tp ? tp.trip : null, sv: svs };
+    const pk = f => rows.filter(r => r[f]).sort((a, b) => (b[f].t || 0) - (a[f].t || 0))[0], pms = pk('ms'), ptm = pk('tm'), rsm = {}; rows.forEach(r => Object.entries(r.rs || {}).forEach(([k, t]) => rsm[k] = Math.max(rsm[k] || 0, t)));
+    return { ms: pms ? pms.ms.k : '', tm: ptm ? ptm.tm.k : '', rs: rsm, a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {}, trip: tp ? tp.trip : null, sv: svs };
   }
   function legacyFit(acc) { const it = ITEMS.find(x => x.k === acc); return it ? { [it.s]: it.k } : {}; }
   // nilai sekarang setelah dikurangin waktu
   function now(st, at) {
     at = at || Date.now(); const v = Object.assign({}, st.v);
     const hrs = Math.max(0, (at - st.t) / H), slept = Math.max(0, Math.min(at, st.sleep || 0) - st.t) / H, awake = hrs - slept;
-    v.k = clamp(v.k - DECAY.k * awake - DECAY.k * .5 * slept);
-    v.s = clamp(v.s - DECAY.s * awake - DECAY.s * .3 * slept);
-    v.b = clamp(v.b - DECAY.b * hrs);
-    v.e = clamp(v.e - DECAY.e * awake + 30 * slept);
+    const T = TM[st.tm], tf = k => T ? (T[3] === 'all' ? .88 : T[3] === k ? .75 : 1) : 1;   // teman bikin salah satu stat turunnya lebih pelan
+    v.k = clamp(v.k - DECAY.k * tf('k') * awake - DECAY.k * tf('k') * .5 * slept);
+    v.s = clamp(v.s - DECAY.s * tf('s') * awake - DECAY.s * tf('s') * .3 * slept);
+    v.b = clamp(v.b - DECAY.b * tf('b') * hrs);
+    v.e = clamp(v.e - DECAY.e * tf('e') * awake + 30 * slept);
     return v;
   }
   const lvl = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
@@ -207,6 +221,14 @@
       if (!sk) return { ok: false, msg: `${nm} sehat kok 💪` };
       if (st.coins < OBAT) return { ok: false, msg: `Koinnya kurang ${OBAT - st.coins} 🪙 — rawat bareng ${o} aja yuk` };
       spend = OBAT; cure = Date.now(); v.s += 10; gain = 5; msg = `💊 ${nm} minum obat… udah enakan! 🥰`;
+    } else if (name === 'masak') {
+      const R = RESEP[opt.id]; if (!R) return { ok: false, msg: 'Resepnya ga ketemu' };
+      const have = st.sv || [], need = R[2].filter(x => !have.includes(x));
+      if (need.length) return { ok: false, msg: `Bahannya belum lengkap: butuh oleh-oleh ${R[2].join(' + ')} (ajak ${nm} liburan dulu ✈️)` };
+      const cd = ((st.rs || {})[opt.id] || 0) + RESEP_CD - Date.now(); if (cd > 0) return { ok: false, msg: `${R[1]} baru aja dimasak 🍳 bisa lagi ±${Math.ceil(cd / 6e4)} menit` };
+      if (R[4].k && v.k >= 95) return { ok: false, msg: `${nm} masih kenyang 😋` };
+      if (st.coins < R[3]) return { ok: false, msg: `Koinnya kurang ${R[3] - st.coins} 🪙` };
+      spend = R[3]; gain = 14; Object.entries(R[4]).forEach(([k, n]) => v[k] += n); msg = `${R[0]} ${nm} lahap banget makan ${R[1]}!`;
     } else return { ok: false, msg: '…' };
     if (sk && name !== 'obat') {
       if ((st.tw || {})[o] >= sk.since) { cure = Date.now(); msg += ` · 🤗 dirawat berdua, ${nm} sembuh!`; }
@@ -220,7 +242,7 @@
     let coin = COIN[name] || 0; if (name === 'main') coin += Math.min(10, Math.round((opt.score || 0) / 2)); if (wishNow) coin += 15;
     const first = !(st.days || []).includes(today0()); if (first) coin += 5;
     const upNow = lvl(st.xp + gain) > lvl(st.xp); if (upNow) coin += 25;
-    const row = Object.assign({}, old, { sp: (old.sp || 0) + spend, sk: sk ? Math.max(old.sk || 0, sk.since) : old.sk, cure: cure || old.cure, ce: (old.ce || 0) + coin, dc, wd: wishNow ? today : old.wd, v, t: Date.now(), sleep, xp: (old.xp || 0) + gain, days: [...new Set((old.days || []).concat(today))].slice(-40), log: (old.log || []).concat([[name, Date.now()]]).slice(-6) });
+    const row = Object.assign({}, old, name === 'masak' ? { rs: Object.assign({}, old.rs || {}, { [opt.id]: Date.now() }) } : {}, { sp: (old.sp || 0) + spend, sk: sk ? Math.max(old.sk || 0, sk.since) : old.sk, cure: cure || old.cure, ce: (old.ce || 0) + coin, dc, wd: wishNow ? today : old.wd, v, t: Date.now(), sleep, xp: (old.xp || 0) + gain, days: [...new Set((old.days || []).concat(today))].slice(-40), log: (old.log || []).concat([[name, Date.now()]]).slice(-6) });
     if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
     const before = lvl(st.xp); save(w, row);
     const after = lvl(st.xp + gain);
@@ -256,7 +278,7 @@
   function ownsFur(st, c) { const f = FUR.find(x => x[0] === c); return !!f && (!f[2] || (st.own || []).includes('fur:' + c)); }
   function buy(k) {
     const st = state(); if (!st) return { ok: false, msg: 'Adopsi dulu yuk 🐾' };
-    const fur = k.startsWith('fur:'), dk = k.startsWith('dk:'), it = fur || dk ? null : itemOf(k), price = dk ? dekPrice(k) : fur ? (FUR.find(x => 'fur:' + x[0] === k) || [])[2] : it && it.p;
+    const fur = k.startsWith('fur:'), dk = k.startsWith('dk:'), ms = k.startsWith('ms:'), tm = k.startsWith('tm:'), it = fur || dk || ms || tm ? null : itemOf(k), price = ms ? (MS[k.slice(3)] || [])[2] : tm ? (TM[k.slice(3)] || [])[2] : dk ? dekPrice(k) : fur ? (FUR.find(x => 'fur:' + x[0] === k) || [])[2] : it && it.p;
     if (!price) return { ok: false, msg: 'Item ini kebuka lewat level/streak 🔒' };
     if ((st.own || []).includes(k)) return { ok: false, msg: 'Udah punya 😊' };
     if (st.coins < price) return { ok: false, msg: `Koinnya kurang ${price - st.coins} 🪙 — rawat & ajak main dulu yuk` };
@@ -331,6 +353,15 @@
   }
   function wear(slot, k) { const st = state(); if (!st || (k && !owns(st, k))) return false; const fit = Object.assign({}, st.fit); if (k) fit[slot] = k; else delete fit[slot]; setup({ fit }); }
   function today0() { return ymd(new Date()); }
-  window.Pet = { LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
+  function setOpt(f, k) {
+    const st = state(); if (!st) return { ok: false };
+    const tbl = f === 'ms' ? MS : TM; if (k && !tbl[k]) return { ok: false }; if (k && !(st.own || []).includes(f + ':' + k)) return { ok: false, msg: 'Beli dulu ya 🛍️' };
+    const w = me(), old = rowOf(w) || {}, row = Object.assign({}, old, { [f]: { k, t: Date.now() } });
+    if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
+    save(w, row); return { ok: true };
+  }
+  const setMs = k => setOpt('ms', k), setTm = k => setOpt('tm', k);
+  ACTS.masak = '🍳'; ACTN.masak = 'masakin resep spesial buat'; COIN.masak = 3;
+  window.Pet = { MS, TM, RESEP, RESEP_CD, setMs, setTm, LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
   setTimeout(tellSW, 1500);
 })();
