@@ -467,3 +467,5 @@
   } catch (e) {}
   setTimeout(function () { if (!window.IKON) H.classList.add('ik-off'); }, 3500);   // ikon.js gagal kemuat → balik ke emoji
 })();
+
+;(function () { try { document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me"]'); if (!a) return; var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; localStorage.setItem('rit-wa', JSON.stringify(d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()))); }, true); } catch (e) {} })();
