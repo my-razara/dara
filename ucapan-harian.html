@@ -211,7 +211,9 @@ const me = () => lsGet('berdua-me', '');
 const hariKe = () => Math.round((today0() - parseYMD(JADIAN)) / 864e5);
 const tdy = () => ymd(new Date());
 // urutan ucapan beda tiap hari, 30 hari baru keulang (bobo digeser biar ga barengan nomornya)
-const baseIdx = m => ((hariKe() + (m === 'bobo' ? 11 : 0)) % 30 + 30) % 30;
+const usedOf = m => lsGet('ucp-used-' + m, []);
+const freeOf = m => { const u = usedOf(m); return Array.from({ length: 30 }, (_, k) => k).filter(k => u.indexOf(k) < 0); };
+const baseIdx = m => { const f = freeOf(m); if (!f.length) return 0; const b = ((hariKe() + (m === 'bobo' ? 11 : 0)) % 30 + 30) % 30; return f.find(k => k >= b) != null ? f.find(k => k >= b) : f[0]; };
 const cfg = () => Object.assign({}, DEF, ((lsGet('ucapancfg-Razan', {}) || {})['2000-01-01']) || {});
 const sentOf = (d = tdy()) => Object.assign({}, ((lsGet('ucapan-Razan', {}) || {})[d]) || {});
 const put = (app, date, data) => { try { if (window.Berdua && Berdua.put) Berdua.put(app, 'Razan', date, data); else { const o = lsGet(app + '-Razan', {}); o[date] = data; lsSet(app + '-Razan', o); } } catch (e) {} };
@@ -229,19 +231,20 @@ function render() {
   }
   const S = sentOf(), c = cfg(), L = LIST[mode];
   if (pick[mode] == null) pick[mode] = baseIdx(mode);
-  const i = pick[mode], done = S[mode];
+  const i = pick[mode], done = S[mode], U = usedOf(mode), free = freeOf(mode);
+  if (!free.length) { M.innerHTML = `<div class="mode"><button data-m="pagi" class="${mode === 'pagi' ? 'on' : ''}">🌅 Pagi</button><button data-m="bobo" class="${mode === 'bobo' ? 'on' : ''}">🌙 Bobo</button></div><div class="card msg"><div class="meta"><span>Semua 30 ucapan ${mode === 'pagi' ? 'pagi' : 'bobo'} udah kepakai</span><b>30/30</b></div><p class="st ok">Tiap ucapan cuma bisa dipakai sekali. Mau mulai putaran baru?</p><div class="row"><button class="btn wa" id="ulang">🔄 Mulai putaran baru</button></div></div>`; M.querySelectorAll('.mode button').forEach(b => b.onclick = () => { mode = b.dataset.m; vib(8); render(); }); $('ulang').onclick = () => { lsSet('ucp-used-' + mode, []); pick[mode] = null; vib(10); render(); }; return; }
   M.innerHTML = `
     <div class="mode">
       <button data-m="pagi" class="${mode === 'pagi' ? 'on' : ''} ${S.pagi ? 'sent' : ''}">🌅 Pagi<i>✓ terkirim</i></button>
       <button data-m="bobo" class="${mode === 'bobo' ? 'on' : ''} ${S.bobo ? 'sent' : ''}">🌙 Bobo<i>✓ terkirim</i></button>
     </div>
     <div class="card msg">
-      <div class="meta"><span>${mode === 'pagi' ? 'Ucapan pagi' : 'Ucapan bobo'} hari ini</span><b>${i + 1}/30</b></div>
+      <div class="meta"><span>${mode === 'pagi' ? 'Ucapan pagi' : 'Ucapan bobo'} hari ini</span><b>sisa ${free.length}/30</b></div>
       <textarea class="ta" id="txt" rows="5">${esc(L[i])}</textarea>
       <div class="row"><button class="btn ghost" id="ganti">🔀 Ganti</button><button class="btn wa" id="kirim">Kirim ke WA Dara</button></div>
-      <p class="st ${done ? 'ok' : ''}">${done ? `✓ Udah kamu kirim jam ${jam(done)} — mau kirim lagi juga boleh` : 'Belum dikirim hari ini'}</p>
+      <p class="st ${done ? 'ok' : ''}">${done ? `✓ Udah kamu kirim jam ${jam(done)} — mau kirim lagi juga boleh (pilih ucapan lain)` : 'Belum dikirim hari ini'}</p>
     </div>
-    <details class="card all"><summary>📜 Liat semua 30 ucapan ${mode === 'pagi' ? 'pagi' : 'bobo'}</summary><ol>${L.map((t, k) => `<li data-i="${k}" class="${k === i ? 'cur' : ''}">${esc(t)}</li>`).join('')}</ol></details>
+    <details class="card all"><summary>📜 Pilih dari 30 ucapan ${mode === 'pagi' ? 'pagi' : 'bobo'} (${U.length} udah kepakai)</summary><ol>${L.map((t, k) => `<li data-i="${k}" class="${k === i ? 'cur' : ''}${U.indexOf(k) >= 0 ? ' used' : ''}" ${U.indexOf(k) >= 0 ? 'style="opacity:.4;text-decoration:line-through;pointer-events:none"' : ''}>${esc(t)}</li>`).join('')}</ol></details>
     <p class="sec">Jadwal notif</p>
     <div class="card set">
       <div class="r"><span>🌅 Ucapan pagi<small>notif muncul tiap hari</small></span><input type="time" id="tp" value="${esc(c.pagi)}"><button class="sw ${c.onP ? 'on' : ''}" id="sp" aria-label="Notif pagi"></button></div>
@@ -249,11 +252,12 @@ function render() {
       <p class="note">Notifnya cuma muncul di HP yang kedaftar atas nama <b>Razan</b>. Kalau belum pernah dapet notif dari Razara, cek di <a href="atur-notif.html">🔔 Atur Notif</a>. Kalau ucapannya udah kamu kirim duluan, notifnya ga muncul lagi hari itu.</p>
     </div>`;
   M.querySelectorAll('.mode button').forEach(b => b.onclick = () => { mode = b.dataset.m; vib(8); render(); });
-  $('ganti').onclick = () => { pick[mode] = (pick[mode] + 1 + Math.floor(Math.random() * 28)) % 30; vib(8); render(); };
+  $('ganti').onclick = () => { { const o = free.filter(k => k !== pick[mode]); if (o.length) pick[mode] = o[Math.floor(Math.random() * o.length)]; } vib(8); render(); };
   M.querySelectorAll('details.all li').forEach(li => li.onclick = () => { pick[mode] = +li.dataset.i; vib(8); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('kirim').onclick = () => {
     const t = $('txt').value.trim(); if (!t) { toast('Ucapannya masih kosong 😅'); return; }
     const S2 = sentOf(); S2[mode] = Date.now(); put('ucapan', tdy(), S2);
+    { const u = usedOf(mode); if (u.indexOf(i) < 0) { u.push(i); lsSet('ucp-used-' + mode, u); } pick[mode] = null; }
     vib(15); setTimeout(render, 600);
     location.href = waLink('Dara', t);
   };
