@@ -140,6 +140,14 @@
   }
   function streak(st) { const set = new Set(st.days); let n = 0; const d = new Date(); if (!set.has(ymd(d))) d.setDate(d.getDate() - 1); while (set.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
   // perasaan & gelembung omongan
+  // ── ikatan: siapa yang lebih sering ngurus ──
+  function bond(st) {
+    const R = (st.xw || {}).Razan || 0, D = (st.xw || {}).Dara || 0, T = R + D; if (T < 30) return null;
+    const pr = R / T, lead = pr >= .62 ? 'Razan' : pr <= .38 ? 'Dara' : ''; if (!lead) return null;
+    return { lead, lag: lead === 'Razan' ? 'Dara' : 'Razan', sh: Math.max(pr, 1 - pr), T };
+  }
+  const jealous = (st, w) => { const b = bond(st); return !!(b && b.sh >= .7 && b.lag === w && Date.now() - ((st.tw || {})[w] || 0) > 6 * H); };
+  const bk = n => Math.floor(Date.now() / 6e5) % n;
   function mood(st) {
     const v = now(st), nm = st.n || 'Dia', sk = sick(st);
     { const tr = trip(st); if (tr) return { f: 'biasa', t: tr.done ? `✈️ ${nm} udah sampe rumah lagi! Jemput oleh-olehnya 🎁` : `✈️ ${nm} lagi liburan ke ${tr.d.n} ${tr.d.e} · pulang ±${Math.max(1, Math.round((tr.until - Date.now()) / 6e4))} menit lagi` }; }
@@ -151,6 +159,10 @@
     const avg = (v.k + v.s + v.b + v.e) / 4, low = STATS.map(s => [s[0], v[s[0]]]).sort((a, b) => a[1] - b[1])[0];
     if (avg < 25) return { f: 'ngambek', t: `${nm} ngambek 😤 tapi masih sayang kok… urusin dong` };
     if (low[1] < 30) return { f: 'sedih', t: { k: `${nm} laper 🥺 kasih makan dong`, s: `${nm} kesepian 🥺 ajak main yuk`, b: `${nm} bau acem 🙈 mandiin yuk`, e: `${nm} ngantuk banget 😪` }[low[0]] };
+    { const bd = bond(st), w0 = me();
+      if (bd && w0 === bd.lag && jealous(st, w0)) { const L = bd.lead; return { f: 'ngambek', t: [`😾 ${nm} ngambek ke ${w0}, udah lama ga diurus… elus sekali aja langsung luluh`, `😾 ${nm} buang muka dari ${w0}. Bujuk pake camilan gih 🍪`, `😾 ${nm} bilang: "${L} terus yang ngurus… aku juga mau dielus ${w0}"`][bk(3)] }; }
+      if (bd && bk(3) !== 0) { const L = bd.lead; if (w0 === bd.lag) return { f: 'biasa', t: [`${nm} ngelirik… biasanya ${L} yang ngurus 🤨`, `Hmm, kamu siapa ya? …oh ${w0}. Boleh deh 😼`, `${nm} jaim dulu ke ${w0}, ${L} lebih sering ngurus sih 😏`, `${nm} pura-pura cuek, padahal nungguin ${w0} 🙈`][bk(4) % 4] };
+        if (w0 === L) return { f: 'senang', t: [`${L}!! ${nm} nungguin kamu dari tadi 🥰`, `${nm} nyender manja ke ${L} 💕 orang favoritnya nih`, `Orang kesayangan ${nm} dateng! ${L} 😻`][bk(3)] }; } }
     if (avg > 75) return { f: 'senang', t: `${nm} lagi seneng banget 💕` };
     const h = new Date().getHours(), w = me(), last = st.log && st.log[0], o = w === 'Razan' ? 'Dara' : 'Razan';
     if (last && last.w === o && Date.now() - last.t < 2 * H) return { f: 'biasa', t: `${o} barusan ${ACTN[last.a] || 'ngurus'} ${nm} 💕 sekarang giliran ${w}!` };
@@ -239,7 +251,10 @@
     const dc0 = old.dc && old.dc.d === today ? old.dc : { d: today, c: {} }, dc = { d: today, c: Object.assign({}, dc0.c, { [name]: (dc0.c[name] || 0) + 1 }) };
     const W0 = wish(st), wishNow = W0 && !W0.done && W0.a === name && W0.p + 1 >= W0.n;
     if (wishNow) { gain += 25; msg += ` · 🎁 Keinginan ${nm} kepenuhin! +25 XP`; }
-    let coin = COIN[name] || 0; if (name === 'main') coin += Math.min(10, Math.round((opt.score || 0) / 2)); if (wishNow) coin += 15;
+    { const bd0 = bond(st), jl = jealous(st, w);
+      if (bd0 && bd0.lag === w && gain > 2) { gain = Math.round(gain * 1.5); msg += ' · 🚀 XP kejar ×1.5'; }
+      if (jl) msg += ` · 😽 ${nm} luluh sama ${w}!`; else if (bd0 && bd0.lag === w) msg += ` · 🤨 ${nm} jaim… tapi mau kok`; else if (bd0 && bd0.lead === w) msg += ` · 🥰 ${nm} nyender manja ke ${w}`; }
+    let coin = COIN[name] || 0; if (jealous(st, w)) coin += 5; if (name === 'main') coin += Math.min(10, Math.round((opt.score || 0) / 2)); if (wishNow) coin += 15;
     const first = !(st.days || []).includes(today0()); if (first) coin += 5;
     const upNow = lvl(st.xp + gain) > lvl(st.xp); if (upNow) coin += 25;
     const row = Object.assign({}, old, name === 'masak' ? { rs: Object.assign({}, old.rs || {}, { [opt.id]: Date.now() }) } : {}, { sp: (old.sp || 0) + spend, sk: sk ? Math.max(old.sk || 0, sk.since) : old.sk, cure: cure || old.cure, ce: (old.ce || 0) + coin, dc, wd: wishNow ? today : old.wd, v, t: Date.now(), sleep, xp: (old.xp || 0) + gain, days: [...new Set((old.days || []).concat(today))].slice(-40), log: (old.log || []).concat([[name, Date.now()]]).slice(-6) });
@@ -362,6 +377,6 @@
   }
   const setMs = k => setOpt('ms', k), setTm = k => setOpt('tm', k);
   ACTS.masak = '🍳'; ACTN.masak = 'masakin resep spesial buat'; COIN.masak = 3;
-  window.Pet = { MS, TM, RESEP, RESEP_CD, setMs, setTm, LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
+  window.Pet = { bond, jealous, MS, TM, RESEP, RESEP_CD, setMs, setTm, LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
   setTimeout(tellSW, 1500);
 })();
