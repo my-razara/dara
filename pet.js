@@ -95,7 +95,7 @@
     const cfg = rows.filter(r => r.a).sort((a, b) => (b.cfg || 0) - (a.cfg || 0))[0];
     const days = [...new Set(rows.flatMap(r => r.days || []))].sort().slice(-40);
     const log = rows.flatMap(r => (r.log || []).map(x => ({ w: r.w, a: x[0], t: x[1] }))).sort((a, b) => b.t - a.t).slice(0, 12);
-    const xp = rows.reduce((s, r) => s + (r.xp || 0), 0);
+    const xp = rows.reduce((s, r) => s + (r.xp || 0), 0), xw = { Razan: 0, Dara: 0 }; rows.forEach(r => { xw[r.w] = r.xp || 0; });
     const born = Math.min(...rows.map(r => r.born || Date.now()));
     const td = ymd(new Date()), dc = {}; rows.forEach(r => { if (r.dc && r.dc.d === td) Object.entries(r.dc.c || {}).forEach(([k, n]) => dc[k] = (dc[k] || 0) + n); });
     const wd = rows.some(r => r.wd === td);
@@ -104,7 +104,7 @@
     const tw = {}, call = {}; rows.forEach(r => { tw[r.w] = r.t || 0; call[r.w] = r.call || 0; });
     const tp = rows.filter(r => r.trip).sort((a, b) => (b.trip.t || 0) - (a.trip.t || 0))[0], svs = [...new Set(rows.flatMap(r => r.sv || []))], dk = rows.filter(r => r.dk).sort((a, b) => (b.dk.t || 0) - (a.dk.t || 0))[0], sk = Math.max(0, ...rows.map(r => r.sk || 0)), cure = Math.max(0, ...rows.map(r => r.cure || 0));
     const pk = f => rows.filter(r => r[f]).sort((a, b) => (b[f].t || 0) - (a[f].t || 0))[0], pms = pk('ms'), ptm = pk('tm'), rsm = {}; rows.forEach(r => Object.entries(r.rs || {}).forEach(([k, t]) => rsm[k] = Math.max(rsm[k] || 0, t)));
-    return { ms: pms ? pms.ms.k : '', tm: ptm ? ptm.tm.k : '', rs: rsm, a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {}, trip: tp ? tp.trip : null, sv: svs };
+    return { ms: pms ? pms.ms.k : '', tm: ptm ? ptm.tm.k : '', rs: rsm, a: cfg.a, n: cfg.n, acc: cfg.acc || '', fit, col, own, coins, v: base.v || { k: 80, s: 80, b: 80, e: 80 }, t: base.t || Date.now(), sleep: base.sleep || 0, by: base.w, days, log, xp, xw, born, dc, wd, tw, call, sk, cure, dk: dk ? dk.dk : {}, trip: tp ? tp.trip : null, sv: svs };
   }
   function legacyFit(acc) { const it = ITEMS.find(x => x.k === acc); return it ? { [it.s]: it.k } : {}; }
   // nilai sekarang setelah dikurangin waktu

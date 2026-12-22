@@ -174,6 +174,7 @@
   .buybar .b0{background:var(--warm);color:var(--muted)}
   .lg{display:flex;align-items:center;gap:.6rem;background:#fff;border-radius:14px;padding:.55rem .7rem;margin-bottom:.35rem;font-size:12px;border:1px solid rgba(193,122,111,.1)}
   .lg span{font-size:1.2rem}.lg small{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .sy{margin:.1rem 0 .7rem;font-size:11px}.sy .bw{display:flex;height:11px;border-radius:11px;overflow:hidden;background:var(--warm)}.sy .bw i{display:block;min-width:8%;transition:flex .6s}.sy .nm{display:flex;justify-content:space-between;gap:.4rem;margin-bottom:.2rem;font-weight:700;font-size:10.5px}.sy .sc{margin-top:.25rem;color:var(--muted);text-align:center;line-height:1.35;overflow-wrap:anywhere}
   .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-bottom:.8rem}
   .info div{background:var(--warm);border-radius:14px;padding:.5rem .2rem;text-align:center}
   .info b{display:block;font-size:1.05rem;color:var(--deep)}.info small{font-size:9.5px;color:var(--muted)}
@@ -292,6 +293,7 @@ function build() {
   $('app').innerHTML = `
     <div class="hd"><div class="who"><h2 id="pname"></h2><div class="lv" id="plv"></div><div class="xp"><b id="pxp"></b></div></div><span class="coin" id="coin">🪙 0</span></div>
     <div class="stats" id="stats"></div>
+    <div class="sy" id="sy"></div>
     <div class="room" id="room"><div class="deco" id="deco"></div><div class="ms" id="ms"></div><div class="tm" id="tm"></div><div class="v3" id="v3"></div><div class="pet2d" id="pet2d"></div><div class="shade"></div><div class="bub" id="bub"></div><div id="zz"></div><div class="mode" id="mode"></div></div>
     <div class="rooms" id="rooms"></div>
     <div class="panel" id="panel"></div>
@@ -321,7 +323,16 @@ function paintHead(st) {
   $('plv').textContent = `${A.e} ${A.n} · Lv ${L} ${S.n} · ${st.xp - x0}/${x1 - x0} XP`;
   $('pxp').style.width = Math.round((st.xp - x0) / (x1 - x0) * 100) + '%';
   $('coin').textContent = `🪙 ${Math.max(0, st.coins)}`;
+  paintSy(st, A);
   $('stats').innerHTML = Pet.STATS.map(([k, ic, n]) => `<div class="stat">${ic} ${Math.round(v[k])}%<i><b style="width:${Math.round(v[k])}%;background:${v[k] < 30 ? '#e05a5a' : COL[k]}"></b></i></div>`).join('');
+}
+function paintSy(st, A) {
+  const R = (st.xw || {}).Razan || 0, D = (st.xw || {}).Dara || 0, T = R + D, e = $('sy'); if (!e) return;
+  if (T < 10) { e.innerHTML = '<div class="sc">🐾 Bar ngurus: mulai rawat dulu biar keliatan siapa yang paling sering</div>'; return; }
+  const pr = Math.round(R / T * 100), pd = 100 - pr, me = Pet.me(), nm = esc(st.n || A.n);
+  const lead = Math.abs(pr - 50) < 8 ? '' : (pr > pd ? 'Razan' : 'Dara'), lag = lead === 'Razan' ? 'Dara' : 'Razan';
+  const cap = !lead ? `⚖️ Seimbang, ${nm} sayang berdua sama rata 🥰` : `💞 ${nm} lebih nempel ke <b>${lead}</b> nih… ${me === lag ? 'ayo kejar, ' + me + '! 😆' : lag + ', ayo ngurus lagi! 😆'}`;
+  e.innerHTML = `<div class="nm"><span style="color:var(--rz)">Razan ${pr}%</span><span style="color:var(--dr)">${pd}% Dara</span></div><div class="bw"><i style="flex:${pr};background:linear-gradient(90deg,var(--rz),var(--rz2))"></i><i style="flex:${pd};background:linear-gradient(90deg,var(--dr2),var(--dr))"></i></div><div class="sc">${cap}</div>`;
 }
 function dkView(st) {
   const dk = JSON.parse(JSON.stringify(st.dk || {})); dk.w = dk.w || {}; dk.off = dk.off || [];
