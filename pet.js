@@ -22,6 +22,9 @@
   // ── 👗 Lemari 3D: 5 bagian, dibeli pakai koin (yang lama kebuka lewat level/streak tetep gratis) ──
   const SLOTS = [['top', '🎩', 'Kepala'], ['eye', '👓', 'Mata'], ['body', '👕', 'Baju'], ['neck', '🧣', 'Leher'], ['back', '🪽', 'Punggung']];
   const ITEMS = [
+    { k: 'gaunputih', s: 'body', g: 1, e: '👰', n: 'Gaun Pengantin', p: 110 }, { k: 'gaunbiru', s: 'body', g: 1, e: '👸', n: 'Gaun Putri', p: 95 }, { k: 'gaunmerah', s: 'body', g: 1, e: '💃', n: 'Gaun Flamenco', p: 90 }, { k: 'gaunkuning', s: 'body', g: 1, e: '🌻', n: 'Gaun Matahari', p: 85 },
+    { k: 'gaunungu', s: 'body', g: 1, e: '💜', n: 'Gaun Lavender', p: 90 }, { k: 'gaunsakura', s: 'body', g: 1, e: '🌸', n: 'Gaun Sakura', p: 100 }, { k: 'gaunmalam', s: 'body', g: 1, e: '✨', n: 'Gaun Malam Bintang', p: 105 },
+    { k: 'roktutu', s: 'body', g: 1, e: '🩰', n: 'Rok Tutu Balet', p: 80 }, { k: 'rokpelangi', s: 'body', g: 1, e: '🌈', n: 'Tutu Pelangi', p: 95 }, { k: 'rokplisket', s: 'body', g: 1, e: '🏫', n: 'Rok Sekolah', p: 70 }, { k: 'rokdenim', s: 'body', g: 1, e: '🔵', n: 'Rok Jeans', p: 65 }, { k: 'rokbunga', s: 'body', g: 1, e: '🌺', n: 'Rok Bunga', p: 75 },
     { k: 'pita', s: 'top', e: '🎀', n: 'Pita', lv: 2 }, { k: 'bunga', s: 'top', e: '🌸', n: 'Bunga', lv: 3 }, { k: 'topi', s: 'top', e: '🎩', n: 'Topi Tinggi', lv: 4 }, { k: 'mahkota', s: 'top', e: '👑', n: 'Mahkota', lv: 8 },
     { k: 'toga', s: 'top', e: '🎓', n: 'Toga', lv: 10 }, { k: 'pelangi', s: 'top', e: '🌈', n: 'Pelangi', st: 7 }, { k: 'bintang', s: 'top', e: '🌟', n: 'Bintang', st: 30 },
     { k: 'kupluk', s: 'top', e: '🧶', n: 'Kupluk', p: 40 }, { k: 'cap', s: 'top', e: '🧢', n: 'Topi Biru', p: 45 }, { k: 'ultah', s: 'top', e: '🥳', n: 'Topi Ultah', p: 30 }, { k: 'chef', s: 'top', e: '👨‍🍳', n: 'Topi Koki', p: 60 },
@@ -30,7 +33,7 @@
     { k: 'monokel', s: 'eye', e: '🧐', n: 'Monokel', p: 60 }, { k: 'masker', s: 'eye', e: '😴', n: 'Masker Tidur', p: 40 },
     { k: 'kaos', s: 'body', e: '👕', n: 'Kaos Merah', p: 30 }, { k: 'belang', s: 'body', e: '🦓', n: 'Kaos Belang', p: 40 }, { k: 'polkadot', s: 'body', e: '🩷', n: 'Polkadot', p: 40 }, { k: 'hoodie', s: 'body', e: '🧥', n: 'Hoodie', p: 70 },
     { k: 'sweater', s: 'body', e: '🍂', n: 'Sweater', p: 60 }, { k: 'jas', s: 'body', e: '🤵', n: 'Jas', p: 90 }, { k: 'batik', s: 'body', e: '🟫', n: 'Batik', p: 80 }, { k: 'jersey', s: 'body', e: '⚽', n: 'Jersey Bola', p: 65 },
-    { k: 'piyama', s: 'body', e: '🌙', n: 'Piyama', p: 50 }, { k: 'gaun', s: 'body', e: '👗', n: 'Gaun', p: 75 }, { k: 'overall', s: 'body', e: '👖', n: 'Overall Jeans', p: 60 }, { k: 'superhero', s: 'body', e: '🦸', n: 'Superhero', p: 85 },
+    { k: 'piyama', s: 'body', e: '🌙', n: 'Piyama', p: 50 }, { k: 'gaun', s: 'body', g: 1, e: '👗', n: 'Gaun Hati', p: 75 }, { k: 'overall', s: 'body', e: '👖', n: 'Overall Jeans', p: 60 }, { k: 'superhero', s: 'body', e: '🦸', n: 'Superhero', p: 85 },
     { k: 'syal', s: 'neck', e: '🧣', n: 'Syal', lv: 6 }, { k: 'dasi', s: 'neck', e: '👔', n: 'Dasi', p: 45 }, { k: 'dasikupu', s: 'neck', e: '🎗️', n: 'Dasi Kupu', p: 40 }, { k: 'lonceng', s: 'neck', e: '🔔', n: 'Kalung Lonceng', p: 35 },
     { k: 'mutiara', s: 'neck', e: '📿', n: 'Kalung Mutiara', p: 70 }, { k: 'medali', s: 'neck', e: '🏅', n: 'Medali', p: 60 },
     { k: 'sayap', s: 'back', e: '🪽', n: 'Sayap Malaikat', st: 14 }, { k: 'kupu', s: 'back', e: '🦋', n: 'Sayap Kupu', p: 80 }, { k: 'ransel', s: 'back', e: '🎒', n: 'Ransel', p: 55 }, { k: 'jubah', s: 'back', e: '🦹', n: 'Jubah', p: 70 }, { k: 'balon', s: 'back', e: '🎈', n: 'Balon', p: 45 },
@@ -288,10 +291,39 @@
     save(w, row); return true;
   }
   // ── 🪙 koin & toko ──
+  // 🎁 paket lengkap: topi + kacamata + baju + kalung + punggung sekali beli (diskon 30%)
+  const BUNDLES = [
+    ['putri', '👸', 'Putri Kerajaan', { top: 'tiara', body: 'gaunbiru', neck: 'mutiara', back: 'kupu' }],
+    ['pengantin', '👰', 'Pengantin Cantik', { top: 'florcrown', body: 'gaunputih', neck: 'mutiara', back: 'balon' }],
+    ['balerina', '🩰', 'Balerina Manis', { top: 'telinga', eye: 'hatiglass', body: 'roktutu', neck: 'kalunghati', back: 'kupu' }],
+    ['sekolah', '🏫', 'Anak Sekolah', { top: 'cap', eye: 'bulat', body: 'rokplisket', neck: 'dasikupu', back: 'ransel' }],
+    ['flamenco', '💃', 'Penari Flamenco', { top: 'pantai', eye: 'hatiglass', body: 'gaunmerah', neck: 'mutiara', back: 'balon' }],
+    ['sakura', '🌸', 'Sakura Cantik', { top: 'florcrown', eye: 'bulatpink', body: 'gaunsakura', neck: 'kalunghati', back: 'kupu' }],
+    ['malam', '✨', 'Putri Malam', { top: 'penyihir', eye: 'bintangglass', body: 'gaunmalam', neck: 'kalungbintang', back: 'jubahbiru' }],
+    ['pelangi', '🌈', 'Pelangi Ceria', { top: 'headphone', eye: 'bintangglass', body: 'rokpelangi', neck: 'kalungbintang', back: 'balonbiru' }],
+    ['hero', '🦸', 'Pahlawan Mimi', { top: 'bandana', eye: 'bajak', body: 'superhero', neck: 'medali', back: 'jubahbiru' }],
+    ['cowboy', '🤠', 'Koboi Keren', { top: 'cowboy', eye: 'bajak', body: 'flanel', neck: 'bandanaleher', back: 'ransel' }],
+    ['bobo', '🌙', 'Piyama Bobo', { top: 'kupluk', eye: 'masker', body: 'piyama', back: 'balon' }]
+  ];
+  const bdOf = k => BUNDLES.find(x => x[0] === k);
+  const bdItems = b => Object.values(b[3]);
+  const bdFull = b => bdItems(b).reduce((s, k) => s + ((itemOf(k) || {}).p || 0), 0);
+  const bdPrice = (st, b) => Math.max(5, Math.round(bdItems(b).filter(k => !(st.own || []).includes(k)).reduce((s, k) => s + ((itemOf(k) || {}).p || 0), 0) * .7 / 5) * 5);
+  const bdOwned = (st, b) => bdItems(b).every(k => (st.own || []).includes(k));
+  function buyBundle(k) {
+    const st = state(); if (!st) return { ok: false, msg: 'Adopsi dulu yuk 🐾' };
+    const b = bdOf(k); if (!b) return { ok: false, msg: 'Paket ga ketemu' };
+    if (bdOwned(st, b)) return { ok: false, msg: 'Semua isi paket udah punya 😊' };
+    const price = bdPrice(st, b); if (st.coins < price) return { ok: false, msg: `Koinnya kurang ${price - st.coins} 🪙 — rawat & ajak main dulu yuk` };
+    const w = me(), old = rowOf(w) || {}, row = Object.assign({}, old, { sp: (old.sp || 0) + price, own: [...new Set((old.own || []).concat(bdItems(b)))] });
+    if (!old.a) { row.a = st.a; row.n = st.n; row.acc = st.acc; row.fit = st.fit; row.col = st.col; row.cfg = 1; row.born = st.born; }
+    save(w, row); return { ok: true, msg: `🎁 Paket ${b[2]} kebeli! −${price} 🪙` };
+  }
   const itemOf = k => ITEMS.find(x => x.k === k);
   function owns(st, k) { const it = itemOf(k); if (!it) return false; if (it.p) return (st.own || []).includes(k); return !accLock(it, st); }
   function ownsFur(st, c) { const f = FUR.find(x => x[0] === c); return !!f && (!f[2] || (st.own || []).includes('fur:' + c)); }
   function buy(k) {
+    if (k.startsWith('bd:')) return buyBundle(k.slice(3));
     const st = state(); if (!st) return { ok: false, msg: 'Adopsi dulu yuk 🐾' };
     const fur = k.startsWith('fur:'), dk = k.startsWith('dk:'), ms = k.startsWith('ms:'), tm = k.startsWith('tm:'), it = fur || dk || ms || tm ? null : itemOf(k), price = ms ? (MS[k.slice(3)] || [])[2] : tm ? (TM[k.slice(3)] || [])[2] : dk ? dekPrice(k) : fur ? (FUR.find(x => 'fur:' + x[0] === k) || [])[2] : it && it.p;
     if (!price) return { ok: false, msg: 'Item ini kebuka lewat level/streak 🔒' };
@@ -377,6 +409,6 @@
   }
   const setMs = k => setOpt('ms', k), setTm = k => setOpt('tm', k);
   ACTS.masak = '🍳'; ACTN.masak = 'masakin resep spesial buat'; COIN.masak = 3;
-  window.Pet = { bond, jealous, MS, TM, RESEP, RESEP_CD, setMs, setTm, LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
+  window.Pet = { BUNDLES, bdOf, bdItems, bdFull, bdPrice, bdOwned, bond, jealous, MS, TM, RESEP, RESEP_CD, setMs, setTm, LIB, trip, libur, jemput, DEK, DSLOT, dekOwn, dekPrice, setDk, bonus, reward, APP, SLOTS, ITEMS, FUR, COIN0, itemOf, owns, ownsFur, buy, wear, ANIMALS, FOODS, ACC, STATS, ACTS, ACTN, ACTI, OBAT, state, sick, away, panggil, now, lvl, lvlXp, stage, animal, accOf, asleep, streak, mood, ago, setup, act, tellSW, me, wish, accLock };
   setTimeout(tellSW, 1500);
 })();
