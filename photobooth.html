@@ -26,6 +26,8 @@
   .cam{position:relative;width:min(100%,calc(var(--ph,100vh) * .56));margin:0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#2d1f1a;box-shadow:0 12px 30px rgba(90,50,30,.25)}
   .cam video,.cam img.still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .cam video.mirror{transform:scaleX(-1)}
+  .duo{margin:.9rem 0 .2rem;padding:.8rem .85rem;border-radius:18px;background:rgba(255,255,255,.72);border:1.5px dashed var(--blush)}
+  .duo .row{display:flex;gap:.5rem}.duo .btn{flex:1;font-size:13px;padding:.7rem .6rem}
   .cam .g3{position:absolute;inset:0;pointer-events:none;display:none;background:linear-gradient(90deg,transparent calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% + .5px),transparent calc(33.3% + .5px),transparent calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% + .5px),transparent calc(66.6% + .5px)),linear-gradient(180deg,transparent calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% + .5px),transparent calc(33.3% + .5px),transparent calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% + .5px),transparent calc(66.6% + .5px))}
   .cam .g3.on{display:block}
   #rot.lamp{background:#fffbe8}.lamp .cam{box-shadow:0 0 0 12px #fffef7,0 0 70px 26px #fffdf0}.lamp .marq,.lamp .booth{background-color:#fffef7}
@@ -157,6 +159,7 @@
       <button class="sbtn" id="flip" onclick="flipCam()" aria-label="Ganti kamera">🔄</button>
     </div>
     <p class="hint" id="hint"></p>
+    <div class="duo" id="duo"><p class="lbl2" style="margin-top:0">👫 Foto bareng dari jauh</p><p class="sub2" id="duo-st" style="text-align:left;margin:.25rem 0 .6rem">Masing-masing di HP sendiri, jepretnya barengan. Hasilnya digabung jadi 1 strip.</p><div class="row"><button class="btn" id="duo-go">📡 Ajak foto bareng</button><button class="btn ghost" id="duo-x" style="display:none;flex:0 0 auto">Batal</button></div></div>
     <div id="setup">
       <p class="lbl2">Jumlah foto</p>
       <div class="chips" id="counts"></div>
@@ -227,6 +230,7 @@ const LAYOUTS = [
   { k: 'g4', n: 4, nm: 'Kotak 2×2', cols: 2, rows: 2, ar: 4 / 3, cells: grid(2, 2) },
   { k: 'b4', n: 4, nm: '1 gede + 3', cols: 3, rows: 4, ar: 4 / 3, cells: [[0, 0, 3, 3, 0], [0, 3, 1, 1, 1], [1, 3, 1, 1, 2], [2, 3, 1, 1, 3]] },
   { k: 'x4', n: 4, nm: 'Strip kembar', cols: 2, rows: 4, ar: .82, cells: grid(2, 4, 1), dbl: 1 },
+  { k: 'd6', n: 6, nm: 'Grid 2×3 tegak', cols: 2, rows: 3, ar: .82, cells: grid(2, 3) },
   { k: 'g6', n: 6, nm: 'Grid 2×3', cols: 2, rows: 3, ar: 4 / 3, cells: grid(2, 3) },
   { k: 'm6', n: 6, nm: 'Grid 3×2', cols: 3, rows: 2, ar: 4 / 3, cells: grid(3, 2) },
   { k: 'b6', n: 6, nm: 'Mozaik', cols: 3, rows: 3, ar: 4 / 3, cells: [[0, 0, 2, 2, 0], [2, 0, 1, 1, 1], [2, 1, 1, 1, 2], [0, 2, 1, 1, 3], [1, 2, 1, 1, 4], [2, 2, 1, 1, 5]] },
@@ -496,9 +500,101 @@ async function compose() {
     $('wa').href = `https://wa.me/${WA[OTHER()]}?text=${encodeURIComponent(`📸 Aku abis foto di Razara Booth! Cek chat ya 🤍`)}`;
     $('tochat').disabled = false; $('tochat').textContent = `💬 Kirim ke chat ${OTHER()}`;
     $('gifbtn').style.display = clips.length >= shots.length && shots.length && clips.slice(0, shots.length).every(a => a && a.length) ? '' : 'none';
-    lastAlb = null; albMeta = null; albVer++; if (albOn) albAdd(b, Lo.k, frame);
+    const sk0 = skipAlb; skipAlb = false; lastAlb = null; albMeta = null; albVer++; if (albOn && !sk0) albAdd(b, Lo.k, frame);
   }, 'image/jpeg', .92);
 }
+// ── 👫 foto bareng jarak jauh (pakai "meja" online yang sama dgn game — ga perlu update server) ──
+let skipAlb = false;
+const DG = 'photobooth', DUO = { id: null, room: null, host: false, guest: false, run: 0, seen: 0, phase: 'idle', invite: null, ups: {}, went: false, shooting: false };
+const dSig = r => r ? [r.id, (r.moves || []).length, r.end ? 1 : 0, Object.keys(r.joined || {}).length].concat(r.sv ? [r.sv] : []).join(':') : 'null';
+const dSt = t => { $('duo-st').textContent = t; };
+const sleepTo = t => wait(Math.max(0, t - Date.now()));
+async function dPost(body) { try { return await Berdua.roomPost(Object.assign({ g: DG, who: ME() }, body)); } catch (e) { return { ok: false, error: 'jaringan' }; } }
+async function dMove(mv) { for (let k = 0; k < 5; k++) { const r = DUO.room, res = await dPost({ op: 'move', id: DUO.id, n: ((r && r.moves) || []).length, mv }); if (res.room) DUO.room = res.room; if (res.ok) return true; if (res.error !== 'conflict') return false; } return false; }
+function paintDuo() {
+  const go = $('duo-go'), x = $('duo-x'), p = DUO.phase, o = OTHER();
+  x.style.display = p === 'idle' ? 'none' : ''; go.disabled = p !== 'idle';
+  go.textContent = p !== 'idle' ? '⏳ …' : DUO.invite ? `🤝 Gabung — ${o} ngajak!` : `📡 Ajak ${o} foto bareng`;
+  $('duo').style.display = (window.Berdua && Berdua.url) ? '' : 'none';
+}
+function duoEnd(msg, keep) {
+  DUO.run++; const wasShoot = DUO.shooting; DUO.phase = 'idle'; DUO.id = null; DUO.room = null; DUO.host = false; DUO.invite = null; DUO.seen = 0; DUO.ups = {}; DUO.went = false; DUO.shooting = false;
+  setPose(null); setCtr(''); $('cd').classList.remove('show'); if (!keep) DUO.guest = false;
+  if (wasShoot) { busy = false; $('shutter').disabled = false; $('setup').style.opacity = ''; $('setup').style.pointerEvents = ''; }
+  dSt(msg || 'Masing-masing di HP sendiri, jepretnya barengan. Hasilnya digabung jadi 1 strip.'); paintDuo();
+}
+async function dCheck() {
+  if (DUO.phase !== 'idle' || !window.Berdua || !Berdua.url || !Berdua.room) return;
+  try { const r = await Berdua.room(DG); const ok = r && !r.end && r.host && r.host !== ME() && Date.now() - (r.at || 0) < 4 * 60e3 && !(r.joined || {})[ME()];
+    if (ok && (!DUO.invite || DUO.invite.id !== r.id)) { DUO.invite = r; dSt(`💌 ${r.host} ngajak foto bareng! Tap Gabung kalau udah siap.`); toast(`📸 ${r.host} ngajak foto bareng`); vib([30, 50, 30]); }
+    else if (!ok && DUO.invite) { DUO.invite = null; dSt('Ajakannya udah lewat 😅'); }
+    paintDuo(); } catch (e) {}
+}
+$('duo-go').onclick = async () => {
+  if (DUO.phase !== 'idle' || busy) return; if (!(await startCam())) { dSt('Kameranya ga bisa dibuka 🙈 izinin akses kamera dulu.'); return; }
+  clips = []; DUO.ups = {}; DUO.seen = 0; DUO.went = false;
+  if (DUO.invite) {
+    const inv = DUO.invite; DUO.phase = 'ready'; DUO.id = inv.id; DUO.host = false; DUO.guest = true; paintDuo(); dSt('Nyambungin ke ' + inv.host + '…');
+    const r = await dPost({ op: 'join', id: inv.id }); if (!r.ok) { duoEnd('Ajakannya udah ga berlaku 😅'); return; }
+    DUO.room = r.room; await dMove({ t: 'rdy', w: ME() }); dSt('Siap! Tunggu aba-aba dari ' + inv.host + '… taruh HP di tempat yang pas ya 📱'); dLoop();
+  } else {
+    DUO.phase = 'wait'; DUO.id = 'pb' + Date.now().toString(36); DUO.host = true; DUO.guest = false; paintDuo(); dSt(`Ngundang ${OTHER()}… biarin halaman ini kebuka ya 📱`);
+    const r = await dPost({ op: 'new', id: DUO.id, cfg: { n: 3 } }); if (!r.ok) { duoEnd('Gagal bikin ajakan 😢 cek internet'); return; }
+    DUO.room = r.room; try { window.Push && Push.notify && Push.notify({ title: `📸 ${ME()} ngajak foto bareng!`, body: 'Buka Photobooth terus tap Gabung 🤍', url: 'photobooth.html', tag: 'chat-photobooth' }); } catch (e) {}
+    dSt(`Ajakan udah dikirim ke ${OTHER()} 💌 nunggu dia gabung…`); dLoop();
+  }
+};
+$('duo-x').onclick = async () => { const id = DUO.id; if (id) { try { await dPost({ op: 'bye', id }); } catch (e) {} } duoEnd('Dibatalin. Kapan aja boleh ajak lagi 🤍'); };
+async function dLoop() {
+  const my = ++DUO.run; let since = null, fails = 0, t0 = Date.now();
+  while (DUO.run === my) {
+    let r = null; try { r = await Berdua.room(DG, since); fails = 0; } catch (e) { if (++fails > 6) { duoEnd('Koneksinya putus 😢 coba ajak lagi'); return; } await wait(2000); continue; }
+    if (DUO.run !== my) return;
+    if (!r || r.id !== DUO.id) { duoEnd('Sesinya udah selesai'); return; }
+    DUO.room = r; since = dSig(r); await dStep(r);
+    if (DUO.phase === 'wait' && Date.now() - t0 > 4 * 60e3) { try { await dPost({ op: 'bye', id: DUO.id }); } catch (e) {} duoEnd(`${OTHER()} belum gabung. Coba ajak lagi nanti ya`); return; }
+  }
+}
+async function dStep(r) {
+  const mv = r.moves || [];
+  while (DUO.seen < mv.length) {
+    const m = mv[DUO.seen++];
+    if (m.t === 'rdy' && DUO.host && !DUO.went && m.w !== ME()) { DUO.went = true; dMove({ t: 'go', t0: Date.now() + 7000, p: pickPoses(3) }); dSt(`${m.w} udah siap! Bersiap ya… 📸`); }
+    else if (m.t === 'go' && !DUO.shooting) { DUO.shooting = true; dShoot(m); }
+    else if (m.t === 'up') { DUO.ups[m.w] = m.u; if (DUO.ups.Razan && DUO.ups.Dara) { dCompose(); return; } }
+  }
+  if (r.end && DUO.phase !== 'compose' && DUO.phase !== 'idle') { duoEnd(`${OTHER()} batalin sesinya`); }
+}
+async function dShoot(go) {
+  DUO.phase = 'shoot'; paintDuo(); dSt('Mulai! Ikutin aba-abanya 📸'); busy = true; $('shutter').disabled = true; $('setup').style.opacity = '.45'; $('setup').style.pointerEvents = 'none';
+  const N = 3, GAP = 7000, mine = [], cd = $('cd'), run = DUO.run;
+  try {
+    for (let k = 0; k < N; k++) {
+      const T = go.t0 + k * GAP; await sleepTo(T - 4500); if (DUO.run !== run) return;
+      setCtr(`📸 ${k + 1}/${N}`); setPose((go.p || [])[k] || null);
+      for (let c = 3; c >= 1; c--) { await sleepTo(T - c * 1000); if (DUO.run !== run) return; cd.textContent = c; cd.classList.remove('show'); void cd.offsetWidth; cd.classList.add('show'); vib(10); beep(c === 1 ? 880 : 660); }
+      await sleepTo(T); if (DUO.run !== run) return; mine.push(grab()); setPose(null); cd.classList.remove('show');
+      $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); click(); vib(30);
+    }
+    setCtr(''); DUO.phase = 'upload'; dSt(`Lagi ngirim fotomu… 📤`);
+    const urls = [];
+    for (let i = 0; i < mine.length; i++) { const b = await new Promise(rs => mine[i].toBlob(rs, 'image/jpeg', .86)); urls.push(await upload(b)); }
+    DUO.mine = mine; DUO.phase = 'wait2'; dSt(`Fotomu udah masuk ✅ nunggu foto ${OTHER()}…`);
+    if (!(await dMove({ t: 'up', w: ME(), u: urls }))) throw new Error('kirim');
+    setTimeout(() => { if (DUO.phase === 'wait2' && DUO.run === run) duoEnd(`${OTHER()} kelamaan 😢 coba ulang ya`); }, 150000);
+  } catch (e) { if (DUO.run === run) duoEnd('Gagal ngirim foto 😢 cek internet terus coba ajak lagi'); }
+}
+async function dCompose() {
+  if (DUO.phase === 'compose') return; DUO.phase = 'compose'; dSt('Nyusun strip berdua… ✨'); const o = OTHER(), run = DUO.run;
+  try {
+    const mineA = DUO.mine; if (!mineA || mineA.length < 3) throw new Error('foto');
+    const theirs = []; for (const u of DUO.ups[o]) { const im = await rkLoad({ u }); const c = document.createElement('canvas'); c.width = 720; c.height = 960; const x = c.getContext('2d'), s = Math.max(720 / im.width, 960 / im.height); x.drawImage(im, (720 - im.width * s) / 2, (960 - im.height * s) / 2, im.width * s, im.height * s); theirs.push(c); }
+    const R = ME() === 'Razan' ? mineA : theirs, D = ME() === 'Razan' ? theirs : mineA; shots = []; for (let i = 0; i < 3; i++) shots.push(R[i], D[i]);
+    const pl = lay; lay = 'd6'; clips = []; paint(); skipAlb = DUO.guest; DUO.phase = 'idle'; if (DUO.id && DUO.host) dPost({ op: 'bye', id: DUO.id }); DUO.run++; DUO.shooting = false;
+    busy = false; $('shutter').disabled = false; $('setup').style.opacity = ''; $('setup').style.pointerEvents = ''; duoEnd('Strip berdua jadi! 🎉'); await compose(); lay = pl; paint();
+  } catch (e) { if (DUO.run === run) duoEnd('Gagal nyusun fotonya 😢 coba ajak lagi'); }
+}
+setInterval(() => { if (document.visibilityState === 'visible') dCheck(); }, 5000); setTimeout(() => { paintDuo(); dCheck(); }, 800);
 // ── 🎞️ GIF mini (encoder GIF sendiri, tanpa library) ──
 function gifLzw(idx, out) {
   const mc = 8, clear = 256, eoi = 257; let next = 258, size = 9, cur = 0, sh = 0, sub = [];
