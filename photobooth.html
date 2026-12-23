@@ -26,6 +26,21 @@
   .cam{position:relative;width:min(100%,calc(var(--ph,100vh) * .56));margin:0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#2d1f1a;box-shadow:0 12px 30px rgba(90,50,30,.25)}
   .cam video,.cam img.still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .cam video.mirror{transform:scaleX(-1)}
+  .cam .g3{position:absolute;inset:0;pointer-events:none;display:none;background:linear-gradient(90deg,transparent calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% + .5px),transparent calc(33.3% + .5px),transparent calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% + .5px),transparent calc(66.6% + .5px)),linear-gradient(180deg,transparent calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% - .5px),rgba(255,255,255,.55) calc(33.3% + .5px),transparent calc(33.3% + .5px),transparent calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% - .5px),rgba(255,255,255,.55) calc(66.6% + .5px),transparent calc(66.6% + .5px))}
+  .cam .g3.on{display:block}
+  #rot.lamp{background:#fffbe8}.lamp .cam{box-shadow:0 0 0 12px #fffef7,0 0 70px 26px #fffdf0}.lamp .marq,.lamp .booth{background-color:#fffef7}
+  #stk{position:fixed;inset:0;z-index:90;background:#1e1410;display:none;flex-direction:column;align-items:center;gap:.5rem;padding:.7rem .6rem calc(.7rem + env(safe-area-inset-bottom));overflow:hidden}
+  #stk.on{display:flex}
+  #stk .st-t{color:#f3e2d8;font-size:12px;text-align:center;line-height:1.4}
+  #stk .st-w{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+  #stc{max-width:100%;max-height:100%;border-radius:8px;touch-action:none;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  #stk .st-p{display:flex;gap:.15rem;overflow-x:auto;width:100%;scrollbar-width:none;padding:.1rem 0}
+  #stk .st-p::-webkit-scrollbar{display:none}
+  #stk .st-p button{flex-shrink:0;border:none;background:rgba(255,255,255,.1);border-radius:10px;font-size:24px;line-height:1;width:44px;height:44px;cursor:pointer}
+  #stk .st-c,#stk .st-a{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center;width:100%}
+  #stk .st-c button{border:none;background:#fff;color:#7a3f35;border-radius:50px;font:600 13px 'Poppins',sans-serif;min-width:44px;height:38px;padding:0 .8rem;cursor:pointer}
+  #stk .st-a button{flex:1;max-width:160px;border:none;border-radius:50px;font:600 13px 'Poppins',sans-serif;height:42px;cursor:pointer;background:rgba(255,255,255,.15);color:#fff}
+  #stk .st-a .ok{background:var(--rose)}
   .cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .cam .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#f3e2d8;font-size:13px;line-height:1.6;padding:1.2rem}
   .cam .msg b{font-size:1.6rem;display:block;margin-bottom:.3rem}
@@ -125,6 +140,7 @@
       <div class="marq"><span class="bulbs"><i></i><i></i><i></i><i></i></span>RAZARA BOOTH<span class="bulbs"><i></i><i></i><i></i><i></i></span></div>
       <div class="cam" id="cam">
         <video id="vid" playsinline muted autoplay class="mirror"></video>
+        <div class="g3" id="g3"></div>
         <img class="still" id="still" alt="" style="display:none">
         <canvas id="ovl"></canvas>
         <div class="msg" id="cam-msg"></div>
@@ -153,7 +169,7 @@
       <p class="lbl2">Hitung mundur</p>
       <div class="chips" id="timers"></div>
       <p class="lbl2">Extra</p>
-      <div class="opt"><button class="tg" id="tg-pose">🎭 Tantangan pose</button><button class="tg" id="tg-date">📅 Tanggal & jam</button><button class="tg" id="tg-alb">📚 Simpan ke album</button></div>
+      <div class="opt"><button class="tg" id="tg-pose">🎭 Tantangan pose</button><button class="tg" id="tg-date">📅 Tanggal & jam</button><button class="tg" id="tg-alb">📚 Simpan ke album</button><button class="tg" id="tg-mir">🪞 Cermin</button><button class="tg" id="tg-grid">▦ Garis bantu</button><button class="tg" id="tg-lamp">💡 Lampu layar</button></div>
       <p class="lbl2">Tulisan di strip</p>
       <input class="inp" id="cap" maxlength="34" placeholder="Razan ♡ Dara">
       <div class="chips" id="capch" style="margin-top:.45rem"></div>
@@ -172,11 +188,17 @@
     <div class="printer"><div class="slot">RAZARA · PRINT</div><div class="paper" id="paper"><img id="res" alt="Hasil photobooth"></div></div>
     <div class="after" id="after">
       <div class="row"><button class="btn ghost" onclick="again()">📸 Foto lagi</button><button class="btn" onclick="saveOut()">⬇️ Simpan</button></div>
+      <button class="btn ghost" id="stkbtn" style="margin-top:.5rem;width:100%" onclick="openStk()">😊 Tempel stiker</button>
       <button class="btn" id="tochat" style="margin-top:.5rem;width:100%" onclick="toChat()">💬 Kirim ke chat</button>
       <a class="btn ghost" id="wa" style="margin-top:.5rem" target="_blank" rel="noopener">📲 Kabarin lewat WhatsApp</a>
     </div>
   </div>
 </div></div>
+<div id="stk"><p class="st-t">Tap stiker buat nempel · geser buat pindah · 2 jari buat besar/kecil & putar</p>
+  <div class="st-w"><canvas id="stc"></canvas></div>
+  <div class="st-c"><button id="st-m" aria-label="Kecilin">➖</button><button id="st-p" aria-label="Gedein">➕</button><button id="st-l" aria-label="Putar kiri">↺</button><button id="st-r" aria-label="Putar kanan">↻</button><button id="st-d" aria-label="Hapus stiker">🗑</button></div>
+  <div class="st-p" id="st-pal"></div>
+  <div class="st-a"><button id="st-x">Batal</button><button class="ok" id="st-ok">Selesai ✓</button></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const WA = { Razan: '6285692740607', Dara: '6287703706518' };
@@ -241,7 +263,7 @@ const TIMERS = { 3: '⏱ 3 detik', 5: '⏱ 5 detik', 10: '⏱ 10 detik' };
 const POSES = ['Senyum paling manis 😊', 'Muka jelek! 🤪', 'Peace ✌️', 'Pura-pura kaget 😱', 'Cium pipi 😘', 'Bikin hati pakai tangan 🫶', 'Lirikan maut 😏', 'Ketawa lepas 😆', 'Pose ala model 💁', 'Tutup mata pasangan 🙈', 'Pose marahan (bohongan) 😤', 'Pelukan 🤗', 'Pipi nempel 🥰', 'Pose idol K-pop ✨', 'Candid, jangan liat kamera 📷', 'Gaya sok cool 😎', 'Jari love kecil 🤏💗', 'Melet bareng 😛'];
 
 let lay = LAYK[lsGet('pb-lay', 's4')] ? lsGet('pb-lay', 's4') : 's4', frame = FRAMES[lsGet('pb-frame', 'polaroid')] ? lsGet('pb-frame', 'polaroid') : 'polaroid', filt = FILTERS[lsGet('pb-filter', 'normal')] ? lsGet('pb-filter', 'normal') : 'normal';
-let timer = lsGet('pb-timer', 3), poseOn = lsGet('pb-pose', true), dateOn = lsGet('pb-date', true), albOn = lsGet('pb-album', true);
+let timer = lsGet('pb-timer', 3), poseOn = lsGet('pb-pose', true), dateOn = lsGet('pb-date', true), albOn = lsGet('pb-album', true), mirOn = lsGet('pb-mir', true), gridOn = lsGet('pb-grid', false), lampOn = lsGet('pb-lamp', false);
 let stream = null, facing = 'user', shots = [], busy = false, outURL = null, outBlob = null, retake = null;
 const L = () => LAYK[lay];
 
@@ -273,13 +295,16 @@ function paint() {
   chips('frames', FRAMES, frame, v => { frame = v; lsSet('pb-frame', v); });
   chips('filters', FILTERS, filt, v => { filt = v; lsSet('pb-filter', v); });
   chips('timers', TIMERS, timer, v => { timer = +v; lsSet('pb-timer', timer); });
-  $('tg-pose').classList.toggle('on', !!poseOn); $('tg-date').classList.toggle('on', !!dateOn); $('tg-alb').classList.toggle('on', !!albOn);
+  $('tg-pose').classList.toggle('on', !!poseOn); $('tg-date').classList.toggle('on', !!dateOn); $('tg-alb').classList.toggle('on', !!albOn); $('tg-mir').classList.toggle('on', !!mirOn); $('tg-grid').classList.toggle('on', !!gridOn); $('tg-lamp').classList.toggle('on', !!lampOn); $('g3').classList.toggle('on', !!gridOn); $('rot').classList.toggle('lamp', !!lampOn); $('vid').classList.toggle('mirror', facing === 'user' && !!mirOn);
   const n = L().n;
   $('hint').textContent = retake != null ? `🔁 Ulang foto ke-${retake + 1} — tap 📷 kalau udah siap` : n > 1 ? `${n} jepretan otomatis · ${L().nm} · dari galeri bisa pilih sampai ${n} foto` : 'Satu jepretan, siap-siap pose ya!';
   $('vid').style.filter = CSSF[filt];
   paintShots(); drawOverlay(); paintGal();
 }
 $('tg-pose').onclick = () => { poseOn = !poseOn; lsSet('pb-pose', poseOn); paint(); };
+$('tg-mir').onclick = () => { mirOn = !mirOn; lsSet('pb-mir', mirOn); paint(); toast(mirOn ? '🪞 Kayak ngaca (kiri-kanan dibalik)' : '📷 Hasil persis kayak yang orang lain liat'); };
+$('tg-grid').onclick = () => { gridOn = !gridOn; lsSet('pb-grid', gridOn); paint(); };
+$('tg-lamp').onclick = () => { lampOn = !lampOn; lsSet('pb-lamp', lampOn); paint(); toast(lampOn ? '💡 Layar jadi terang — bantu cahaya di tempat gelap (naikin kecerahan HP juga ya)' : 'Lampu layar mati'); };
 $('tg-date').onclick = () => { dateOn = !dateOn; lsSet('pb-date', dateOn); paint(); };
 $('tg-alb').onclick = () => { albOn = !albOn; lsSet('pb-album', albOn); paint(); toast(albOn ? '📚 Tiap hasil otomatis masuk Album Berdua' : 'Hasil cuma disimpen di HP ini'); };
 $('cap').value = lsGet('pb-cap', ''); $('cap').oninput = () => lsSet('pb-cap', $('cap').value);
@@ -303,7 +328,7 @@ async function startCam() {
   if (stream) return true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-    const v = $('vid'); v.srcObject = stream; v.classList.toggle('mirror', facing === 'user'); await v.play().catch(() => {});
+    const v = $('vid'); v.srcObject = stream; v.classList.toggle('mirror', facing === 'user' && !!mirOn); await v.play().catch(() => {});
     $('cam-msg').style.display = 'none'; $('still').style.display = 'none';
     return true;
   } catch (e) {
@@ -346,7 +371,7 @@ $('shutter').onclick = async () => {
 function grab() {
   const v = $('vid'), W = 720, H = 960, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const vw = v.videoWidth || 640, vh = v.videoHeight || 480, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
-  if (facing === 'user') { x.translate(W, 0); x.scale(-1, 1); }
+  if (facing === 'user' && mirOn) { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
   return c;
 }
@@ -414,7 +439,7 @@ async function compose() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   if (F.bg2) { const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, F.bg); gr.addColorStop(1, F.bg2); x.fillStyle = gr; } else x.fillStyle = F.bg;
   x.fillRect(0, 0, W, H);
-  if (F.stars) { for (let i = 0; i < 90 + Lo.rows * 30; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .7})`; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 2.2, 0, 7); x.fill(); } }
+  if (F.stars) { for (let i = 0; i < 90 + Lo.rows * 30; i++) { x.fillStyle = `rgba(255,255,255,${.4 + Math.random() * .6})`; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1.3 + Math.random() * 2.6, 0, 7); x.fill(); } }
   if (F.snow) { for (let i = 0; i < 70 + Lo.rows * 25; i++) { x.fillStyle = `rgba(255,255,255,${.35 + Math.random() * .55})`; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 0, 7); x.fill(); } }
   if (F.dots) { const cl = ['#f4a7b0', '#9fd0f0', '#f3d36b', '#a8d8a0', '#c9b6ea']; for (let i = 0; i < 70 + Lo.rows * 25; i++) { x.fillStyle = cl[i % cl.length]; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 3 + Math.random() * 5, 0, 7); x.fill(); } }
   if (F.film) { x.fillStyle = '#efe6dc'; for (let yy = 18; yy < H - 18; yy += 46) { roundFill(x, 14, yy, 22, 28, 5); roundFill(x, W - 36, yy, 22, 28, 5); } }
@@ -458,8 +483,66 @@ async function compose() {
     const g = lsGet('pb-gal', []); g.unshift(t.toDataURL('image/jpeg', .7)); let k = 6; while (k > 0 && !lsSet('pb-gal', g.slice(0, k))) k--;
     $('wa').href = `https://wa.me/${WA[OTHER()]}?text=${encodeURIComponent(`📸 Aku abis foto di Razara Booth! Cek chat ya 🤍`)}`;
     $('tochat').disabled = false; $('tochat').textContent = `💬 Kirim ke chat ${OTHER()}`;
-    lastAlb = null; if (albOn) albAdd(b, Lo.k, frame);
+    lastAlb = null; albMeta = null; albVer++; if (albOn) albAdd(b, Lo.k, frame);
   }, 'image/jpeg', .92);
+}
+// ── 😊 stiker di hasil akhir ──
+const STK = ['❤️', '💖', '💕', '🥰', '😍', '😘', '😎', '🤩', '😂', '🥹', '✨', '⭐', '🌟', '💫', '🔥', '🎀', '👑', '🌸', '🌹', '🌈', '☁️', '🦋', '🐱', '🐶', '🧸', '🎈', '🎉', '🎁', '🍓', '🍰', '🧋', '☕', '💌', '📸', '🕶️', '🎩', '💍', '🥂', '🎄', '🎅', '❄️', '🎆', '🌙', '☀️', '💋', '👀', '🫶', '🤍'];
+let sk = null;
+async function openStk() {
+  if (!outBlob) return;
+  const bm = await createImageBitmap(outBlob), sc = Math.min(1, 1000 / bm.width), c = $('stc');
+  sk = { bm, W: bm.width, H: bm.height, list: [], sel: -1, ptr: new Map() };
+  c.width = Math.round(bm.width * sc); c.height = Math.round(bm.height * sc); sk.k = c.width / bm.width;
+  $('stk').classList.add('on'); stkDraw();
+}
+function stkPaint(x, k, mark) {
+  x.drawImage(sk.bm, 0, 0, sk.W * k, sk.H * k);
+  sk.list.forEach((s, i) => {
+    const px = s.x * sk.W * k, py = s.y * sk.H * k, fs = s.s * sk.W * k;
+    x.save(); x.translate(px, py); x.rotate(s.r); x.font = `${fs}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(s.e, 0, fs * .06);
+    if (mark && i === sk.sel) { x.setLineDash([6, 5]); x.lineWidth = 2; x.strokeStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 3; x.strokeRect(-fs * .62, -fs * .62, fs * 1.24, fs * 1.24); }
+    x.restore();
+  });
+}
+function stkDraw() { const c = $('stc'); stkPaint(c.getContext('2d'), sk.k, true); }
+function stkAdd(e) { sk.list.push({ e, x: .5 + (Math.random() - .5) * .2, y: .42 + (Math.random() - .5) * .2, s: .2, r: (Math.random() - .5) * .3 }); sk.sel = sk.list.length - 1; stkDraw(); vib(8); }
+function stkPos(ev) { const r = $('stc').getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height }; }
+function stkHit(p) { for (let i = sk.list.length - 1; i >= 0; i--) { const s = sk.list[i], dx = (p.x - s.x) * sk.W, dy = (p.y - s.y) * sk.H; if (Math.hypot(dx, dy) < s.s * sk.W * .62) return i; } return -1; }
+(function () {
+  $('st-pal').innerHTML = STK.map(e => `<button type="button">${e}</button>`).join('');
+  $('st-pal').querySelectorAll('button').forEach(b => b.onclick = () => stkAdd(b.textContent));
+  const c = $('stc'), cur = () => sk && sk.list[sk.sel];
+  c.addEventListener('pointerdown', ev => { if (!sk) return; try { c.setPointerCapture(ev.pointerId); } catch (e) {} const p = stkPos(ev); sk.ptr.set(ev.pointerId, p);
+    if (sk.ptr.size === 1) { const h = stkHit(p); sk.sel = h; sk.drag = h >= 0 ? { dx: p.x - sk.list[h].x, dy: p.y - sk.list[h].y } : null; }
+    else if (sk.ptr.size === 2 && cur()) { const [a, b] = [...sk.ptr.values()]; sk.pin = { d: Math.hypot((a.x - b.x) * sk.W, (a.y - b.y) * sk.H), a: Math.atan2((b.y - a.y) * sk.H, (b.x - a.x) * sk.W), s: cur().s, r: cur().r }; }
+    stkDraw(); });
+  c.addEventListener('pointermove', ev => { if (!sk || !sk.ptr.has(ev.pointerId)) return; const p = stkPos(ev); sk.ptr.set(ev.pointerId, p); const s = cur(); if (!s) return;
+    if (sk.ptr.size === 1 && sk.drag) { s.x = Math.min(1, Math.max(0, p.x - sk.drag.dx)); s.y = Math.min(1, Math.max(0, p.y - sk.drag.dy)); }
+    else if (sk.ptr.size >= 2 && sk.pin) { const [a, b] = [...sk.ptr.values()], d = Math.hypot((a.x - b.x) * sk.W, (a.y - b.y) * sk.H), an = Math.atan2((b.y - a.y) * sk.H, (b.x - a.x) * sk.W); s.s = Math.min(.8, Math.max(.05, sk.pin.s * d / (sk.pin.d || 1))); s.r = sk.pin.r + (an - sk.pin.a); }
+    stkDraw(); });
+  const up = ev => { if (!sk) return; sk.ptr.delete(ev.pointerId); sk.pin = null; if (sk.ptr.size === 1) { const p = [...sk.ptr.values()][0], s = cur(); sk.drag = s ? { dx: p.x - s.x, dy: p.y - s.y } : null; } else sk.drag = null; };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  const ch = f => () => { const s = cur(); if (!s) { toast('Tap stikernya dulu 😊'); return; } f(s); stkDraw(); };
+  $('st-m').onclick = ch(s => s.s = Math.max(.05, s.s * .85)); $('st-p').onclick = ch(s => s.s = Math.min(.8, s.s * 1.18));
+  $('st-l').onclick = ch(s => s.r -= .26); $('st-r').onclick = ch(s => s.r += .26);
+  $('st-d').onclick = () => { if (!cur()) { toast('Tap stikernya dulu 😊'); return; } sk.list.splice(sk.sel, 1); sk.sel = -1; stkDraw(); };
+  $('st-x').onclick = () => { $('stk').classList.remove('on'); sk = null; };
+  $('st-ok').onclick = async () => {
+    if (!sk) return; if (!sk.list.length) { $('stk').classList.remove('on'); sk = null; return; }
+    sk.sel = -1; const f = document.createElement('canvas'); f.width = sk.W; f.height = sk.H; stkPaint(f.getContext('2d'), 1, false);
+    const b = await new Promise(r => f.toBlob(r, 'image/jpeg', .92)); if (!b) { toast('Gagal nempel stiker 😢'); return; }
+    outBlob = b; if (outURL) URL.revokeObjectURL(outURL); outURL = URL.createObjectURL(b); $('res').src = outURL;
+    try { const t = document.createElement('canvas'), q = 320 / f.width; t.width = 320; t.height = Math.round(f.height * q); t.getContext('2d').drawImage(f, 0, 0, t.width, t.height); const g = lsGet('pb-gal', []); if (g.length) { g[0] = t.toDataURL('image/jpeg', .7); lsSet('pb-gal', g); } } catch (e) {}
+    $('stk').classList.remove('on'); sk = null; lastAlb = null; albVer++; vib(15); toast('😊 Stiker nempel!');
+    if (albOn && albMeta) albUpdate(b);
+  };
+})();
+async function albUpdate(blob) {
+  const meta = albMeta, v = albVer;
+  try { const u = await upload(blob); if (v !== albVer) return; lastAlb = Object.assign({ u }, meta); albPut(lastAlb); }
+  catch (e) { try { const data = await shrinkData(blob, 1600); await PDB.put(meta.id, data); const P = lsGet('pb-pend', []); if (!P.some(m => m.id === meta.id)) { P.push(meta); lsSet('pb-pend', P); } } catch (x) {} }
+  paintAlb();
 }
 async function saveOut() {
   if (!outBlob) return;
@@ -485,7 +568,7 @@ async function toChat() {
   } catch (e) { b.disabled = false; b.textContent = `💬 Kirim ke chat ${OTHER()}`; toast('Gagal ngirim 😢 cek internet terus coba lagi'); }
 }
 /* ── 📚 ALBUM BERDUA: hasil diupload ke Drive (lewat server chat), daftarnya nyambung 2 HP (app 'album', 1 baris per hari) ── */
-let lastAlb = null, albFilter = lsGet('pb-alb-f', 'all'), albShow = 24;
+let albMeta = null, albVer = 0, lastAlb = null, albFilter = lsGet('pb-alb-f', 'all'), albShow = 24;
 const ymdOf = t => { const d = new Date(t), z = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const thumb = (u, w) => String(u).replace(/sz=w\d+/, 'sz=w' + w);
 async function shrinkData(blob, M) {
@@ -518,9 +601,9 @@ function albPut(entry) {
 }
 async function albAdd(blob, lay, fr) {
   if (!window.Berdua || !Berdua.url) return;
-  const at = Date.now(), id = at.toString(36) + Math.random().toString(36).slice(2, 5), meta = { id, at, l: lay, f: fr };
+  const at = Date.now(), id = at.toString(36) + Math.random().toString(36).slice(2, 5), meta = { id, at, l: lay, f: fr }, v0 = albVer; albMeta = meta;
   try {
-    const u = await upload(blob); lastAlb = Object.assign({ u }, meta);
+    const u = await upload(blob); if (v0 !== albVer) return; lastAlb = Object.assign({ u }, meta);
     if (albPut(lastAlb)) toast('📚 Masuk Album Berdua — ' + OTHER() + ' juga bisa liat', 2800);
   } catch (e) {
     try { const data = await shrinkData(blob, 1600); await PDB.put(id, data); const P = lsGet('pb-pend', []); P.push(meta); lsSet('pb-pend', P); toast('📴 Lagi offline — nanti otomatis masuk album pas ada internet', 3200); } catch (x) {}
