@@ -175,7 +175,7 @@
       <div class="chips" id="capch" style="margin-top:.45rem"></div>
     </div>
     <input type="file" id="file" accept="image/*" multiple style="display:none">
-    <div id="alb-wrap"><p class="lbl2" style="margin-top:1.4rem">📚 Album Berdua <span id="alb-n" style="font-weight:400;color:var(--muted)"></span></p><div class="chips" id="alb-f"></div><p class="sub2" id="alb-st" style="margin:.4rem 0 0;text-align:left"></p><div class="gal" id="alb"></div><button class="btn ghost" id="alb-more" style="margin-top:.6rem;width:100%;display:none">Liat lebih banyak</button></div>
+    <div id="alb-wrap"><p class="lbl2" style="margin-top:1.4rem">📚 Album Berdua <span id="alb-n" style="font-weight:400;color:var(--muted)"></span></p><div class="chips" id="alb-f"></div><button class="btn ghost" id="alb-rk" style="display:none;margin:.5rem 0 0;padding:.5rem 1rem;font-size:12px">🗓️ Rekap bulanan</button><p class="sub2" id="alb-st" style="margin:.4rem 0 0;text-align:left"></p><div class="gal" id="alb"></div><button class="btn ghost" id="alb-more" style="margin-top:.6rem;width:100%;display:none">Liat lebih banyak</button></div>
     <div id="gal-wrap" style="display:none"><p class="lbl2" style="margin-top:1.4rem">🖼️ Di HP ini aja</p><div class="gal" id="gal"></div></div>
   </div>
   <div class="screen" id="s-rev">
@@ -697,6 +697,7 @@ function albDel(x) {
 }
 function paintAlb() {
   if (!$('alb')) return;
+  try { $('alb-rk').style.display = albAll().length >= 2 ? '' : 'none'; } catch (e) {}
   const all = albAll(), me = ME(), F = { all: '✨ Semua', me: '🙋 Punyaku', ot: `💞 Punya ${OTHER()}` };
   $('alb-f').innerHTML = Object.entries(F).map(([k, n]) => `<button data-k="${k}" class="${k === albFilter ? 'on' : ''}">${n}</button>`).join('');
   $('alb-f').querySelectorAll('button').forEach(b => b.onclick = () => { albFilter = b.dataset.k; lsSet('pb-alb-f', albFilter); albShow = 24; paintAlb(); });
@@ -716,6 +717,51 @@ function albView(x) {
   const del = v.querySelector('.del'); if (del) del.onclick = () => { if (confirm('Hapus foto ini dari Album Berdua?')) { albDel(x); v.remove(); } };
   document.body.appendChild(v);
 }
+// ── 🗓️ rekap bulanan: kolase cetakan album satu bulan ──
+const BULAN_PENUH = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function rkMonths() { const m = {}; albAll().forEach(x => { const d = new Date(x.at), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); (m[k] = m[k] || []).push(x); }); return m; }
+async function rkLoad(x) {
+  const id = (/[?&]id=([\w-]+)/.exec(x.u) || /\/d\/([\w-]+)/.exec(x.u) || [])[1]; if (!id) throw new Error('id');
+  const r = await post({ action: 'chat', op: 'imgget', id }, 60000); if (!r || !r.ok) throw new Error('gagal');
+  const im = new Image(); im.src = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.data; await im.decode(); return im;
+}
+async function rkBuild(list, key, st) {
+  const asc = list.slice().sort((a, b) => a.at - b.at), n = asc.length, take = Math.min(6, n), pick = [];
+  for (let i = 0; i < take; i++) pick.push(asc[take === 1 ? 0 : Math.round(i * (n - 1) / (take - 1))]);
+  const imgs = [];
+  for (let i = 0; i < pick.length; i++) { st(`⏳ Ngambil foto ${i + 1}/${pick.length}…`); try { imgs.push([pick[i], await rkLoad(pick[i])]); } catch (e) {} }
+  if (!imgs.length) throw new Error('kosong');
+  try { await document.fonts.load("700 90px Caveat"); } catch (e) {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#ead9c0'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(160,120,80,.13)'; for (let i = 0; i < 260; i++) { x.beginPath(); x.arc((i * 337) % W, (i * 211) % H, 2 + (i % 4), 0, 7); x.fill(); }
+  const [yy, mm] = key.split('-'); x.textAlign = 'center'; x.fillStyle = '#7a3f35'; x.font = "700 104px Caveat, 'Segoe Script', cursive"; x.fillText(BULAN_PENUH[+mm - 1] + ' ' + yy, W / 2, 130);
+  x.font = '600 26px Poppins, sans-serif'; x.fillStyle = 'rgba(122,63,53,.75)'; x.fillText('REKAP RAZARA BOOTH', W / 2, 180);
+  const k = imgs.length, cols = k <= 3 ? k : k === 4 ? 2 : 3, rows = Math.ceil(k / cols), ax = 50, ay = 215, aw = W - 100, ah = 1000, cw = aw / cols, ch = ah / rows, rot = [-3, 2, -1.5, 3, -2.2, 1.6];
+  imgs.forEach(([e, im], i) => {
+    const col = i % cols, row = Math.floor(i / cols), cx = ax + cw * (col + .5), cy = ay + ch * (row + .5), s = Math.min((cw - 56) / im.width, (ch - 56) / im.height), w = im.width * s, hh = im.height * s;
+    x.save(); x.translate(cx, cy); x.rotate(rot[i % rot.length] * Math.PI / 180); x.shadowColor = 'rgba(60,30,10,.35)'; x.shadowBlur = 22; x.shadowOffsetY = 8; x.fillStyle = '#fff'; x.fillRect(-w / 2 - 8, -hh / 2 - 8, w + 16, hh + 16); x.shadowColor = 'transparent'; x.drawImage(im, -w / 2, -hh / 2, w, hh);
+    x.fillStyle = i % 2 ? 'rgba(244,167,176,.8)' : 'rgba(159,208,240,.8)'; x.save(); x.translate(0, -hh / 2 - 6); x.rotate((i % 2 ? 4 : -5) * Math.PI / 180); x.fillRect(-48, -14, 96, 28); x.restore(); x.restore();
+  });
+  const a = list.filter(z => z.w === 'Razan').length, b = list.filter(z => z.w === 'Dara').length;
+  x.fillStyle = '#7a3f35'; x.font = "700 52px Caveat, 'Segoe Script', cursive"; x.fillText('Razan ♡ Dara', W / 2, 1275); x.font = '500 24px Poppins, sans-serif'; x.fillStyle = 'rgba(122,63,53,.75)'; x.fillText(`${n} cekrekan bulan ini · Razan ${a} · Dara ${b}`, W / 2, 1316);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+}
+function openRecap() {
+  if (!window.Berdua || !Berdua.url) { toast('Belum nyambung ke server 😢'); return; }
+  const M = rkMonths(), ks = Object.keys(M).sort().reverse(); if (!ks.length) { toast('Albumnya masih kosong'); return; }
+  const v = document.createElement('div'); v.className = 'vw'; let url = null, blob = null;
+  v.innerHTML = `<p class="vi" style="font-size:14px;font-weight:600;color:#fff">🗓️ Rekap bulanan</p><div class="chips" style="max-width:100%">${ks.map(k => `<button data-k="${k}">${BULAN[+k.slice(5) - 1]} ${k.slice(0, 4)} (${M[k].length})</button>`).join('')}</div><img class="rk-i" style="display:none" alt="Rekap bulanan"><p class="vi rk-s">Pilih bulannya dulu 👆</p><div class="va"><button class="rk-save" style="display:none">⬇️ Simpan / Bagikan</button><button class="rk-x">Tutup</button></div>`;
+  const q = s => v.querySelector(s), st = t => { q('.rk-s').textContent = t; };
+  q('.rk-x').onclick = () => { if (url) URL.revokeObjectURL(url); v.remove(); };
+  q('.rk-save').onclick = async () => { if (!blob) return; const f = new File([blob], `rekap-razara-${Date.now()}.jpg`, { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Rekap Razara Booth' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); toast('⬇️ Tersimpan'); };
+  v.querySelectorAll('.chips button').forEach(b => b.onclick = async () => {
+    if (b.disabled) return; v.querySelectorAll('.chips button').forEach(x => x.classList.toggle('on', x === b)); q('.rk-i').style.display = 'none'; q('.rk-save').style.display = 'none';
+    try { blob = await rkBuild(M[b.dataset.k], b.dataset.k, st); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); const im = q('.rk-i'); im.src = url; im.style.display = ''; q('.rk-save').style.display = ''; st('Rekap ' + b.textContent + ' siap 🎉'); }
+    catch (e) { st('Gagal ngambil foto 😢 cek internet terus coba lagi'); }
+  });
+  document.body.appendChild(v);
+}
+$('alb-rk').onclick = openRecap;
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 try { Berdua.on(ev => { if (ev.apps && ev.apps.includes('album')) paintAlb(); }); } catch (e) {}
 addEventListener('online', () => setTimeout(albFlush, 1500));
