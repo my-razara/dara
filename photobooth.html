@@ -156,6 +156,7 @@
       <div class="opt"><button class="tg" id="tg-pose">🎭 Tantangan pose</button><button class="tg" id="tg-date">📅 Tanggal & jam</button><button class="tg" id="tg-alb">📚 Simpan ke album</button></div>
       <p class="lbl2">Tulisan di strip</p>
       <input class="inp" id="cap" maxlength="34" placeholder="Razan ♡ Dara">
+      <div class="chips" id="capch" style="margin-top:.45rem"></div>
     </div>
     <input type="file" id="file" accept="image/*" multiple style="display:none">
     <div id="alb-wrap"><p class="lbl2" style="margin-top:1.4rem">📚 Album Berdua <span id="alb-n" style="font-weight:400;color:var(--muted)"></span></p><div class="chips" id="alb-f"></div><p class="sub2" id="alb-st" style="margin:.4rem 0 0;text-align:left"></p><div class="gal" id="alb"></div><button class="btn ghost" id="alb-more" style="margin-top:.6rem;width:100%;display:none">Liat lebih banyak</button></div>
@@ -227,8 +228,13 @@ const FRAMES = {
   kucing: { n: '🐱 Kucing', bg: '#fbe7d4', ink: '#8a5a3c', em: ['🐱', '🐾', '🐟', '🧶'] },
   luar: { n: '🪐 Luar angkasa', bg: '#0f1430', bg2: '#3b2a63', ink: '#e8e2ff', em: ['🪐', '🚀', '🌙', '⭐'], stars: 1 },
   kopi: { n: '☕ Kopi', bg: '#efe2d3', ink: '#5b3a29', em: ['☕', '🥐', '🤎', '🍪'] },
-  koran: { n: '📰 Koran', bg: '#f2efe6', ink: '#222', news: 1 }
+  koran: { n: '📰 Koran', bg: '#f2efe6', ink: '#222', news: 1 },
+  natal: { n: '🎄 Natal', bg: '#1f5e3b', bg2: '#0f3a24', ink: '#fff3d6', em: ['🎄', '⭐', '🎁', '🔔'], snow: 1, cap: 'Selamat Natal ♡' },
+  natalm: { n: '🎅 Natal merah', bg: '#b3262f', bg2: '#7d1620', ink: '#fff6ea', em: ['🎅', '🎁', '❄️', '🍬'], snow: 1, cap: 'Merry Christmas ♡' },
+  tahun27: { n: '🎆 Tahun Baru 2027', bg: '#101433', bg2: '#2a1a4d', ink: '#ffe08a', em: ['🎆', '🥂', '✨', '🕛'], stars: 1, dots: 1, cap: 'Hello 2027 ♡' }
 };
+// musim liburan (15 Des - 10 Jan): bingkai Natal & Tahun Baru dipajang paling depan
+(() => { const d = new Date(), m = d.getMonth(), t = d.getDate(); if (!((m === 11 && t >= 15) || (m === 0 && t <= 10))) return; const ks = ['tahun27', 'natal', 'natalm'], all = Object.entries(FRAMES); Object.keys(FRAMES).forEach(k => delete FRAMES[k]); ks.map(k => all.find(e => e[0] === k)).concat(all.filter(e => !ks.includes(e[0]))).forEach(([k, v]) => { FRAMES[k] = v; }); })();
 const FILTERS = { normal: 'Normal', hangat: '🌅 Hangat', pink: '🌷 Pink', dingin: '🧊 Dingin', pop: '🍭 Pop', dreamy: '☁️ Dreamy', film: '🎞 Film', bw: '🖤 Hitam putih', vintage: '📜 Vintage' };
 const CSSF = { normal: 'none', hangat: 'sepia(.25) saturate(1.2) brightness(1.03)', pink: 'saturate(1.1) hue-rotate(-12deg) brightness(1.05)', dingin: 'saturate(1.05) hue-rotate(10deg) brightness(1.04)', pop: 'contrast(1.18) saturate(1.35)', dreamy: 'brightness(1.1) contrast(.88) saturate(1.1)', film: 'contrast(.92) sepia(.22) brightness(1.04)', bw: 'grayscale(1) contrast(1.1)', vintage: 'sepia(.55) contrast(.95) brightness(1.05)' };
 const TIMERS = { 3: '⏱ 3 detik', 5: '⏱ 5 detik', 10: '⏱ 10 detik' };
@@ -277,6 +283,14 @@ $('tg-pose').onclick = () => { poseOn = !poseOn; lsSet('pb-pose', poseOn); paint
 $('tg-date').onclick = () => { dateOn = !dateOn; lsSet('pb-date', dateOn); paint(); };
 $('tg-alb').onclick = () => { albOn = !albOn; lsSet('pb-album', albOn); paint(); toast(albOn ? '📚 Tiap hasil otomatis masuk Album Berdua' : 'Hasil cuma disimpen di HP ini'); };
 $('cap').value = lsGet('pb-cap', ''); $('cap').oninput = () => lsSet('pb-cap', $('cap').value);
+// judul cepat: hitungan kebersamaan & tanggal (tap = isi kotak, tap lagi di yang sama = kosongin)
+function capIdeas() {
+  const J = new Date(2025, 4, 10), N = new Date(), tdy = new Date(N.getFullYear(), N.getMonth(), N.getDate()), days = Math.round((tdy - J) / 864e5);
+  let y = N.getFullYear() - 2025, mo = N.getMonth() - 4; if (N.getDate() < 10) mo--; if (mo < 0) { y--; mo += 12; }
+  const tm = [y ? y + ' tahun' : '', mo ? mo + ' bulan' : ''].filter(Boolean).join(' ') || days + ' hari';
+  return [`Hari ke-${days} kita`, `${tm} kita`, `${N.getDate()} ${BULAN[N.getMonth()]} ${N.getFullYear()}`, 'Razan ♡ Dara', 'Cekrek bareng 📸'];
+}
+(function () { const box = $('capch'); if (!box) return; box.innerHTML = capIdeas().map(t => `<button type="button">${t}</button>`).join(''); box.querySelectorAll('button').forEach(b => b.onclick = () => { $('cap').value = $('cap').value === b.textContent ? '' : b.textContent.slice(0, 34); lsSet('pb-cap', $('cap').value); vib(6); }); })();
 function drawOverlay() {
   const c = $('ovl'); c.width = (c.offsetWidth || 300) * 2; c.height = (c.offsetHeight || 400) * 2;
   const x = c.getContext('2d'), F = FRAMES[frame]; x.clearRect(0, 0, c.width, c.height);
@@ -401,6 +415,7 @@ async function compose() {
   if (F.bg2) { const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, F.bg); gr.addColorStop(1, F.bg2); x.fillStyle = gr; } else x.fillStyle = F.bg;
   x.fillRect(0, 0, W, H);
   if (F.stars) { for (let i = 0; i < 90 + Lo.rows * 30; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .7})`; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 2.2, 0, 7); x.fill(); } }
+  if (F.snow) { for (let i = 0; i < 70 + Lo.rows * 25; i++) { x.fillStyle = `rgba(255,255,255,${.35 + Math.random() * .55})`; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 0, 7); x.fill(); } }
   if (F.dots) { const cl = ['#f4a7b0', '#9fd0f0', '#f3d36b', '#a8d8a0', '#c9b6ea']; for (let i = 0; i < 70 + Lo.rows * 25; i++) { x.fillStyle = cl[i % cl.length]; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 3 + Math.random() * 5, 0, 7); x.fill(); } }
   if (F.film) { x.fillStyle = '#efe6dc'; for (let yy = 18; yy < H - 18; yy += 46) { roundFill(x, 14, yy, 22, 28, 5); roundFill(x, W - 36, yy, 22, 28, 5); } }
   if (F.news) { x.fillStyle = F.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `900 ${Math.round(Math.min(W / 11, 80))}px Georgia, 'Times New Roman', serif`; x.fillText('THE RAZARA TIMES', W / 2, G.pad + 64, W - G.pad * 2); x.fillRect(G.pad, G.pad + 84, W - G.pad * 2, 4); x.fillRect(G.pad, G.pad + 94, W - G.pad * 2, 1.5); }
@@ -418,7 +433,7 @@ async function compose() {
   }
   // tulisan bawah (strip kembar: tiap kolom punya tulisannya sendiri + garis gunting)
   const no = lsGet('pb-count', 0) + 1, d = new Date(), z = v => String(v).padStart(2, '0');
-  const cap = ($('cap').value.trim() || 'Razan ♡ Dara') + '', line2 = `RAZARA BOOTH${dateOn ? ` · ${z(d.getDate())}.${z(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)} ${z(d.getHours())}:${z(d.getMinutes())}` : ''}`;
+  const cap = ($('cap').value.trim() || F.cap || 'Razan ♡ Dara') + '', line2 = `RAZARA BOOTH${dateOn ? ` · ${z(d.getDate())}.${z(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)} ${z(d.getHours())}:${z(d.getMinutes())}` : ''}`;
   const cols = Lo.dbl ? Lo.cols : 1, colW = Lo.dbl ? (W - G.pad * 2 + G.gap) / cols : W;
   for (let k = 0; k < cols; k++) {
     const cx = Lo.dbl ? G.pad + k * colW + (colW - G.gap) / 2 : W / 2, maxW = (Lo.dbl ? colW - G.gap : W - G.pad * 2);
