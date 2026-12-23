@@ -188,12 +188,14 @@
     <div class="printer"><div class="slot">RAZARA · PRINT</div><div class="paper" id="paper"><img id="res" alt="Hasil photobooth"></div></div>
     <div class="after" id="after">
       <div class="row"><button class="btn ghost" onclick="again()">📸 Foto lagi</button><button class="btn" onclick="saveOut()">⬇️ Simpan</button></div>
+      <button class="btn ghost" id="gifbtn" style="margin-top:.5rem;width:100%;display:none" onclick="makeGif()">🎞️ Bikin GIF mini</button>
       <button class="btn ghost" id="stkbtn" style="margin-top:.5rem;width:100%" onclick="openStk()">😊 Tempel stiker</button>
       <button class="btn" id="tochat" style="margin-top:.5rem;width:100%" onclick="toChat()">💬 Kirim ke chat</button>
       <a class="btn ghost" id="wa" style="margin-top:.5rem" target="_blank" rel="noopener">📲 Kabarin lewat WhatsApp</a>
     </div>
   </div>
 </div></div>
+<div class="vw" id="gifv" style="display:none"><img id="gifimg" alt="GIF mini"><p class="vi">GIF mini kalian 🎞️ — tahan lama di galeri HP, bisa dikirim lewat WhatsApp</p><div class="va"><button id="gif-save">⬇️ Simpan / Bagikan</button><button id="gif-x">Tutup</button></div></div>
 <div id="stk"><p class="st-t">Tap stiker buat nempel · geser buat pindah · 2 jari buat besar/kecil & putar</p>
   <div class="st-w"><canvas id="stc"></canvas></div>
   <div class="st-c"><button id="st-m" aria-label="Kecilin">➖</button><button id="st-p" aria-label="Gedein">➕</button><button id="st-l" aria-label="Putar kiri">↺</button><button id="st-r" aria-label="Putar kanan">↻</button><button id="st-d" aria-label="Hapus stiker">🗑</button></div>
@@ -346,11 +348,21 @@ async function countdown(s) { const cd = $('cd'); for (let k = s; k > 0; k--) { 
 function setPose(t) { const p = $('pose'); if (!t) { p.classList.remove('on'); return; } p.textContent = t; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }
 function setCtr(t) { $('ctr').textContent = t || ''; $('ctr').classList.toggle('on', !!t); }
 function pickPoses(n) { const a = POSES.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
+let clips = [];
+function grabSmall(src) {
+  const W = 240, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  if (src) { x.drawImage(src, 0, 0, W, H); return c; }
+  const v = $('vid'), vw = v.videoWidth || 640, vh = v.videoHeight || 480, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+  if (facing === 'user' && mirOn) { x.translate(W, 0); x.scale(-1, 1); }
+  x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); return c;
+}
 async function snap(i, total, pose, first) {
   setCtr(total > 1 ? `📸 ${i + 1}/${total}` : ''); setPose(pose);
   if (pose) await wait(first ? 600 : 900);
-  await countdown(first ? timer : Math.min(timer, 3));
+  const ring = [], rec = setInterval(() => { try { ring.push(grabSmall()); if (ring.length > 5) ring.shift(); } catch (e) {} }, 140);
+  await countdown(first ? timer : Math.min(timer, 3)); clearInterval(rec);
   const c = grab(); setPose(null);
+  try { clips[i] = ring.concat([grabSmall(c)]); } catch (e) { clips[i] = null; }
   $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); click(); vib(30);
   return c;
 }
@@ -362,7 +374,7 @@ $('shutter').onclick = async () => {
     if (retake != null) {
       const i = retake; shots[i] = await snap(i, L().n, poseOn ? pickPoses(1)[0] : null, true); retake = null; await wait(400); review();
     } else {
-      const n = L().n, P = poseOn ? pickPoses(n) : []; shots = []; paintShots();
+      const n = L().n, P = poseOn ? pickPoses(n) : []; shots = []; clips = []; paintShots();
       for (let i = 0; i < n; i++) { shots.push(await snap(i, n, P[i], i === 0)); paintShots(); await wait(450); }
       if (n > 1) review(); else compose();
     }
@@ -402,7 +414,7 @@ $('file').onchange = async () => {
     URL.revokeObjectURL(img.src); cs.push(c);
   }
   $('file').value = '';
-  if (retake != null) { shots[retake] = cs[0]; retake = null; review(); return; }
+  clips = []; if (retake != null) { shots[retake] = cs[0]; retake = null; review(); return; }
   shots = Array.from({ length: n }, (_, i) => cs[i % cs.length]);
   if (n > 1) review(); else compose();
 };
@@ -483,9 +495,61 @@ async function compose() {
     const g = lsGet('pb-gal', []); g.unshift(t.toDataURL('image/jpeg', .7)); let k = 6; while (k > 0 && !lsSet('pb-gal', g.slice(0, k))) k--;
     $('wa').href = `https://wa.me/${WA[OTHER()]}?text=${encodeURIComponent(`📸 Aku abis foto di Razara Booth! Cek chat ya 🤍`)}`;
     $('tochat').disabled = false; $('tochat').textContent = `💬 Kirim ke chat ${OTHER()}`;
+    $('gifbtn').style.display = clips.length >= shots.length && shots.length && clips.slice(0, shots.length).every(a => a && a.length) ? '' : 'none';
     lastAlb = null; albMeta = null; albVer++; if (albOn) albAdd(b, Lo.k, frame);
   }, 'image/jpeg', .92);
 }
+// ── 🎞️ GIF mini (encoder GIF sendiri, tanpa library) ──
+function gifLzw(idx, out) {
+  const mc = 8, clear = 256, eoi = 257; let next = 258, size = 9, cur = 0, sh = 0, sub = [];
+  const flush = () => { out.push(sub.length); for (const v of sub) out.push(v); sub = []; };
+  const emit = c => { cur |= c << sh; sh += size; while (sh >= 8) { sub.push(cur & 255); cur >>= 8; sh -= 8; if (sub.length === 255) flush(); } };
+  out.push(mc); let tab = new Map(), ib = idx[0]; emit(clear);
+  for (let i = 1; i < idx.length; i++) {
+    const k = idx[i], key = ib << 8 | k, v = tab.get(key);
+    if (v === undefined) { emit(ib); if (next === 4096) { emit(clear); next = 258; size = 9; tab = new Map(); } else { if (next >= (1 << size)) size++; tab.set(key, next++); } ib = k; } else ib = v;
+  }
+  emit(ib); emit(eoi); if (sh > 0) { sub.push(cur & 255); } if (sub.length) flush(); out.push(0);
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function gifEncode(frames, w, hh, delays, bg) {
+  const o = [71, 73, 70, 56, 57, 97, w & 255, w >> 8, hh & 255, hh >> 8, 0xF7, 0, 0];
+  for (let i = 0; i < 256; i++) { if (i < 252) { const r = Math.floor(i / 42), g = Math.floor(i / 6) % 7, b = i % 6; o.push(Math.round(r * 51), Math.round(g * 42.5), Math.round(b * 51)); } else if (i === 252 && bg) o.push(bg[0], bg[1], bg[2]); else o.push(0, 0, 0); }
+  o.push(0x21, 0xFF, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0);
+  frames.forEach((d, n) => {
+    const idx = new Uint8Array(w * hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const p = (y * w + x) * 4; if (bg && d[p] === bg[0] && d[p + 1] === bg[1] && d[p + 2] === bg[2]) { idx[y * w + x] = 252; continue; } const t = BAYER[(y & 3) * 4 + (x & 3)] - 7.5, r = d[p] + t * 3.2, g = d[p + 1] + t * 2.6, b = d[p + 2] + t * 3.2;
+      idx[y * w + x] = Math.min(5, Math.max(0, Math.round(r / 51))) * 42 + Math.min(6, Math.max(0, Math.round(g / 42.5))) * 6 + Math.min(5, Math.max(0, Math.round(b / 51))); }
+    o.push(0x21, 0xF9, 4, 4, delays[n] & 255, delays[n] >> 8, 0, 0, 0x2C, 0, 0, 0, 0, w & 255, w >> 8, hh & 255, hh >> 8, 0);
+    gifLzw(idx, o);
+  });
+  o.push(0x3B); return new Uint8Array(o);
+}
+let gifBlob = null;
+async function makeGif() {
+  const b = $('gifbtn'); if (b.disabled) return; b.disabled = true; const t0 = b.textContent; b.textContent = '⏳ Lagi bikin GIF…';
+  try {
+    await wait(60);
+    const F = FRAMES[frame] || FRAMES.polaroid, cap = ($('cap').value.trim() || F.cap || 'Razan ♡ Dara'), W = 240, H = 340, fr = [], dl = [];
+    clips.slice(0, shots.length).forEach(cl => cl.forEach((s, i) => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      x.fillStyle = F.bg; x.fillRect(0, 0, W, H); const f = applyFilter(s); x.save(); x.beginPath(); roundRect(x, 10, 10, 220, 293, 8); x.clip(); x.drawImage(f, 10, 10, 220, 293); x.restore();
+      x.fillStyle = F.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `700 28px Caveat, 'Segoe Script', cursive`; x.fillText(cap, W / 2, 330, W - 20);
+      fr.push(x.getImageData(0, 0, W, H).data); dl.push(i === cl.length - 1 ? 45 : 12);
+    }));
+    const hx = /^#([0-9a-f]{6})$/i.exec(F.bg), bgc = hx ? [0, 2, 4].map(k => parseInt(hx[1].substr(k, 2), 16)) : null;
+    gifBlob = new Blob([gifEncode(fr, W, H, dl, bgc)], { type: 'image/gif' });
+    if (gifURL) URL.revokeObjectURL(gifURL); gifURL = URL.createObjectURL(gifBlob); $('gifimg').src = gifURL; $('gifv').style.display = 'flex';
+  } catch (e) { toast('Gagal bikin GIF 😢'); }
+  b.disabled = false; b.textContent = t0;
+}
+let gifURL = null;
+$('gif-x').onclick = () => { $('gifv').style.display = 'none'; };
+$('gif-save').onclick = async () => {
+  if (!gifBlob) return; const file = new File([gifBlob], `razara-booth-${Date.now()}.gif`, { type: 'image/gif' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'GIF Razara Booth' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = gifURL; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('⬇️ GIF tersimpan');
+};
 // ── 😊 stiker di hasil akhir ──
 const STK = ['❤️', '💖', '💕', '🥰', '😍', '😘', '😎', '🤩', '😂', '🥹', '✨', '⭐', '🌟', '💫', '🔥', '🎀', '👑', '🌸', '🌹', '🌈', '☁️', '🦋', '🐱', '🐶', '🧸', '🎈', '🎉', '🎁', '🍓', '🍰', '🧋', '☕', '💌', '📸', '🕶️', '🎩', '💍', '🥂', '🎄', '🎅', '❄️', '🎆', '🌙', '☀️', '💋', '👀', '🫶', '🤍'];
 let sk = null;
@@ -656,7 +720,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 try { Berdua.on(ev => { if (ev.apps && ev.apps.includes('album')) paintAlb(); }); } catch (e) {}
 addEventListener('online', () => setTimeout(albFlush, 1500));
 setTimeout(albFlush, 2500);
-function again() { retake = null; shots = []; show('s-cam'); paint(); startCam(); }
+function again() { retake = null; shots = []; clips = []; show('s-cam'); paint(); startCam(); }
 function paintGal() {
   paintAlb();
   const g = lsGet('pb-gal', []); $('gal-wrap').style.display = g.length && !albAll().length ? '' : 'none';
