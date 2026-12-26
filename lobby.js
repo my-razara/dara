@@ -34,7 +34,7 @@
     }
   };
   const C = Object.assign({}, LB, window.LBX || {})[PAGE];
-  if (!C || location.search || location.hash) return;
+  if (!C || location.search || location.hash || window.top !== window.self) return;
   const me = () => { try { return (window.Who && Who.me && Who.me()) || JSON.parse(localStorage.getItem('berdua-me')) || ''; } catch (e) { return ''; } };
   const css = '#lb{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(.9rem,env(safe-area-inset-top)) 1rem max(1.2rem,env(safe-area-inset-bottom));font-family:Poppins,system-ui,sans-serif;color:' + C.ink + ';background:linear-gradient(165deg,' + C.bg[0] + ',' + C.bg[1] + ');animation:lbin .35s ease}' +
     '@keyframes lbin{from{opacity:0}to{opacity:1}}@keyframes lbup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes lbfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}' +
