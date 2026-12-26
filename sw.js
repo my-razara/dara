@@ -1,6 +1,6 @@
 // ═══ Untuk Dara — service worker (bikin website bisa di-install & tetap jalan pas offline) ═══
 // Naikkan angka VERSI kalau mau maksa semua HP buang simpanan lama.
-const VERSI = 'v235';
+const VERSI = 'v236';
 // notifikasi tanpa emoji (judul & isi, dari app maupun dari server)
 const _EMO = /(?:[\u{1F300}-\u{1FAFF}]|[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]\uFE0F|[⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗❤➕-➗➰➿⬛⬜⭐⭕])(?:\uFE0F|\u200D[\u{1F300}-\u{1FAFF}\u2640\u2642\u2764]\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const _noEmo = t => String(t == null ? '' : t).replace(_EMO, '').replace(/\s{2,}/g, ' ').trim();
@@ -196,7 +196,7 @@ const HALAMAN = [
 "who-knows-me.html",
 "word-search.html"
 ];
-const ASET = ['who.js', 'push.js', 'ritual.js', 'skor.js', 'chatfab.js', 'musim.js', 'pet.js', 'wa-manis.js', 'sfx.js', 'sync.js', 'cadangan.js', 'pengingat.js', 'online.js', 'duel.js', 'meja.js', 'hub.js', 'sub.js', 'ui2.js', 'ui2.css', 'sehat.js', 'pembuka.js', 'lobby.js', 'lobby-kata.js', 'ikon.js', 'keluarga.html', 'ucapan-harian.html', 'notulen-kerja.html', 'lame.min.js', '_tebak-pasangan.html', '_deep-talk.html', 'klaim.js', 'lokasi.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png'];
+const ASET = ['who.js', 'push.js', 'ritual.js', 'skor.js', 'chatfab.js', 'musim.js', 'pet.js', 'wa-manis.js', 'sfx.js', 'sync.js', 'cadangan.js', 'pengingat.js', 'online.js', 'duel.js', 'meja.js', 'hub.js', 'sub.js', 'ui2.js', 'ui2.css', 'sehat.js', 'pembuka.js', 'lobby.js', 'lobby-kata.js', 'lobby-papan.js', 'ikon.js', 'keluarga.html', 'ucapan-harian.html', 'notulen-kerja.html', 'lame.min.js', '_tebak-pasangan.html', '_deep-talk.html', 'klaim.js', 'lokasi.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png'];
 
 // ── disisipin ke tiap halaman: warna bar atas HP ngikutin warna bagian paling atas halaman ──
 const SYNC_BAR = `<script>(function(){
