@@ -33,7 +33,7 @@
       how: ['Lempar dadu, maju sesuai angka', 'Ular = turun + hukuman. Tangga = naik + bonus', 'Kotak 💌 dan 🌸 = misi romantis atau tantangan', 'Dapet angka 6 = lempar lagi!']
     }
   };
-  const C = LB[PAGE];
+  const C = Object.assign({}, LB, window.LBX || {})[PAGE];
   if (!C || location.search || location.hash) return;
   const me = () => { try { return (window.Who && Who.me && Who.me()) || JSON.parse(localStorage.getItem('berdua-me')) || ''; } catch (e) { return ''; } };
   const css = '#lb{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(.9rem,env(safe-area-inset-top)) 1rem max(1.2rem,env(safe-area-inset-bottom));font-family:Poppins,system-ui,sans-serif;color:' + C.ink + ';background:linear-gradient(165deg,' + C.bg[0] + ',' + C.bg[1] + ');animation:lbin .35s ease}' +
